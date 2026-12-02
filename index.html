@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>COSMOS // Anime Archive</title>
+<style>
+/* ============ 1. TOKENS & BASE ============ */
+:root{--acc:#ef4444;--accrgb:239,68,68;--m1:#ef4444;--m2:#7c3aed;--m3:#0ea5e9;--m4:#f59e0b;--mi:.42;
+ --bg:#050507;--ink:#ececf1;--mute:#85859a;--line:rgba(255,255,255,.11);--r:14px;
+ --mono:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:13px/1.55 var(--mono);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+body.locked{overflow:hidden;height:100vh}
+button,input,select{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{cursor:text}
+input[type=range]{accent-color:var(--acc);flex:1;min-width:120px}
+body:after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;mix-blend-mode:overlay;
+ background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+.app{position:relative;z-index:2}
+
+/* ============ 2. BACKGROUND (mesh gradient + particles) ============ */
+#mesh{position:fixed;inset:0;z-index:0;overflow:hidden;opacity:var(--mi);pointer-events:none}
+#site-bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#050507;transition:opacity .4s}
+#site-bg video,#site-bg iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover;opacity:.38;filter:brightness(.72) saturate(.9)}
+body.locked #site-bg{opacity:0}
+#mesh i{position:absolute;width:75vmax;height:75vmax;border-radius:50%;animation:fl 26s ease-in-out infinite alternate;will-change:transform}
+#mesh i:nth-child(1){background:radial-gradient(circle,var(--m1),transparent 62%);left:-25vmax;top:-25vmax}
+#mesh i:nth-child(2){background:radial-gradient(circle,var(--m2),transparent 62%);right:-30vmax;top:5vh;animation-duration:33s;animation-delay:-9s}
+#mesh i:nth-child(3){background:radial-gradient(circle,var(--m3),transparent 62%);left:5vw;bottom:-40vmax;animation-duration:39s;animation-delay:-15s}
+#mesh i:nth-child(4){background:radial-gradient(circle,var(--m4),transparent 62%);right:-18vmax;bottom:-34vmax;width:58vmax;height:58vmax;animation-duration:30s;animation-delay:-4s}
+@keyframes fl{to{transform:translate(14vmax,9vmax) scale(1.18) rotate(35deg)}}
+body.still #mesh i{animation:none}
+#fx{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ============ 3. INTRO (loop video + giant inverting logo) ============ */
+#gate{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;
+ text-align:center;background:#000;overflow:hidden;isolation:isolate;transition:opacity .55s,visibility .55s}
+#gate.out{opacity:0;visibility:hidden}
+#gate video,.gb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#gate iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.gb{opacity:.65;animation:dr 10s ease-in-out infinite alternate;
+ background:radial-gradient(ellipse at 18% 18%,var(--m1),transparent 55%),radial-gradient(ellipse at 85% 28%,var(--m2),transparent 55%),
+ radial-gradient(ellipse at 28% 92%,var(--m3),transparent 55%),radial-gradient(ellipse at 92% 92%,var(--m4),transparent 50%)}
+@keyframes dr{to{transform:scale(1.25) translate(3%,-2%)}}
+#gate:after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(transparent 60%,rgba(0,0,0,.6))}
+.logo{position:relative;z-index:2;font-size:min(13vw,150px);font-weight:900;line-height:.9;letter-spacing:.015em;margin-right:-.015em;
+ color:#fff;mix-blend-mode:difference;user-select:none}
+.gfoot{position:relative;z-index:3;display:grid;gap:18px;justify-items:center}
+.sub{color:rgba(255,255,255,.78);letter-spacing:.35em;font-size:11px}
+.go{position:relative;overflow:hidden;padding:15px 30px;border-radius:99px;letter-spacing:.25em;font-size:12px;font-weight:700;color:#fff;
+ background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,.06) 48%,rgba(var(--accrgb),.28));
+ border:1px solid rgba(255,255,255,.48);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 38px rgba(0,0,0,.28);
+ backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);text-shadow:0 1px 12px #0008;transition:transform .2s,box-shadow .2s,letter-spacing .2s}
+.go:before{content:"";position:absolute;inset:1px 18% 55%;border-radius:inherit;background:linear-gradient(180deg,#fff7,transparent);pointer-events:none}
+.go:hover{transform:translateY(-2px);letter-spacing:.32em;box-shadow:inset 0 1px 0 #fff9,0 16px 44px rgba(var(--accrgb),.25)}
+
+/* ============ 4. CHROME (top bar, tabs, layout, headings) ============ */
+.top{position:sticky;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;
+ background:rgba(5,5,7,.7);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.top{display:none}
+.top b,.brand-home{letter-spacing:.4em;font-size:14px}.brand-home{padding:0;text-align:left;font-weight:700}.brand-home:before{content:"◢ ";color:var(--acc)}
+.top small{color:var(--mute);font-size:10px;letter-spacing:.15em}
+.tabs{display:flex;gap:4px}
+.tabs a{padding:5px 12px;border-radius:99px;font-size:10px;letter-spacing:.18em;color:var(--mute);text-decoration:none;cursor:pointer}
+.tabs a.on,.tabs a:hover{background:rgba(var(--accrgb),.18);color:var(--ink)}
+.wrap{max-width:none;width:100%;margin:0 auto;padding:0 clamp(10px,2.2vw,34px) 130px}
+.v{display:none;animation:in .5s}.v.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+h1.pg{font-size:clamp(34px,9vw,72px);font-weight:900;letter-spacing:-.02em;line-height:1;margin:34px 0 4px;text-transform:uppercase}
+h1.pg .g{background:linear-gradient(90deg,var(--m1),var(--m2),var(--m3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);margin-bottom:20px}
+h2.sec{font-size:11px;letter-spacing:.25em;color:var(--mute);margin:44px 0 14px;font-weight:500;display:flex;align-items:center;gap:10px;scroll-margin-top:70px}
+h2.sec:before{content:"///";color:var(--acc)}
+h2.sec:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.off{display:none;background:#f59e0b;color:#000;font-size:10px;letter-spacing:.15em;padding:3px 10px;margin-top:10px;border-radius:var(--r)}
+.empty{text-align:center;padding:60px 10px;color:var(--mute)}.empty b{display:block;font-size:34px;color:var(--acc);margin-bottom:6px}
+
+/* corner brackets */
+.br{position:relative}
+.br:before,.br:after{content:"";position:absolute;width:12px;height:12px;pointer-events:none;transition:.25s;z-index:3}
+.br:before{top:-1px;left:-1px;border-top:2px solid var(--acc);border-left:2px solid var(--acc);border-top-left-radius:var(--r)}
+.br:after{bottom:-1px;right:-1px;border-bottom:2px solid var(--acc);border-right:2px solid var(--acc);border-bottom-right-radius:var(--r)}
+.br:hover:before,.br:hover:after{width:100%;height:100%;opacity:.5}
+
+/* ============ 5. SHARED PARTS (tags, buttons, glass, segmented controls) ============ */
+.tag{display:inline-block;border:1px solid var(--acc);color:var(--acc);padding:0 8px;font-size:10px;letter-spacing:.15em;margin:2px;text-transform:uppercase;border-radius:7px}
+.tag.g{border-color:var(--line);color:var(--mute)}
+.btn{display:inline-block;padding:11px 20px;letter-spacing:.2em;font-size:11px;margin:3px;background:rgba(255,255,255,.08);border-radius:12px;transition:.2s}
+.btn.p{background:var(--acc);color:#000;font-weight:700}
+a.btn{color:inherit;text-decoration:none}
+.btn:hover{filter:brightness(1.3);transform:translateY(-2px)}
+.glass{background:radial-gradient(280px circle at var(--mx,50%) var(--my,-80%),rgba(var(--accrgb),.22),transparent 65%),rgba(255,255,255,.045);
+ border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:.3s}
+.glass:hover{border-color:rgba(var(--accrgb),.7);box-shadow:0 0 30px rgba(var(--accrgb),.18)}
+.glass h3{font-size:13px;letter-spacing:.08em;margin-bottom:6px;text-transform:uppercase}
+.glass p{color:var(--mute);font-size:12px}.glass .n{font-size:30px;font-weight:900;color:var(--acc)}
+.cav{width:34px;height:34px;border-radius:50%;background:var(--acc) center/cover;color:#000;display:grid;place-items:center;font-weight:800;flex:none;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.grid.ov{grid-template-columns:repeat(2,minmax(0,1fr));max-width:460px;gap:8px}
+.ov .glass{padding:10px 12px;border-radius:12px}.ov .n{font-size:17px;line-height:1.2}.ov h3{font-size:11px;margin-bottom:1px}.ov p{font-size:10.5px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+.seg button{padding:6px 12px;font-size:11px;letter-spacing:.2em;color:var(--mute);border:1px solid var(--line);border-radius:10px}
+.seg .on{background:var(--acc);color:#000;border-color:var(--acc);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:18px;padding-bottom:4px}
+.chips button{white-space:nowrap;padding:6px 12px;border:1px solid var(--line);font-size:11px;color:var(--mute);border-radius:99px}
+.chips .on{border-color:var(--acc);color:var(--acc);background:rgba(var(--accrgb),.12)}
+#ut,#lt{margin-top:12px}
+.chips button.genre-double{border-color:#ef4444;color:#fff;background:rgba(239,68,68,.28);box-shadow:0 0 14px rgba(239,68,68,.35)}
+#gn button.on:not(.genre-double){border-color:#22d3ee;color:#22d3ee;background:rgba(34,211,238,.14)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}.rv.in{opacity:1;transform:none}
+
+/* ============ 6. HOME (hero, ticker, top-10, community) ============ */
+.hero{position:relative;width:100%;height:min(92vh,900px);margin-top:12px;overflow:hidden;background:#09090d;border:1px solid var(--line);border-radius:26px;touch-action:pan-y;user-select:none}
+.hero.br:before{border-top-left-radius:26px}.hero.br:after{border-bottom-right-radius:26px}
+.hbg{position:absolute;inset:-10px;filter:saturate(1.15) brightness(.52);transition:translate .25s ease-out}
+.hero:after{content:"COSMOS";position:absolute;left:-2%;bottom:-6%;font-size:24vw;font-weight:900;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.07);line-height:1;pointer-events:none}
+.hm{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;font-size:10px;letter-spacing:.25em;color:var(--mute);z-index:5}
+.stack{position:absolute;left:50%;top:52px;z-index:3;transition:translate .25s ease-out}
+.hc{position:absolute;width:212px;height:304px;margin-left:-106px;background-size:cover;background-position:center;border:1px solid var(--line);border-radius:16px;
+ transition:all .7s cubic-bezier(.2,.8,.2,1);box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.hi{position:absolute;bottom:20px;left:0;right:0;text-align:center;z-index:5;padding:0 14px}
+.hi h3{font-size:clamp(20px,5vw,36px);margin:8px auto 14px;font-weight:900;max-width:760px;line-height:1.1;text-transform:uppercase}
+.dots{position:absolute;right:14px;top:50%;display:flex;flex-direction:column;gap:9px;z-index:6}
+.dots i{width:4px;height:16px;background:var(--line);border-radius:9px;cursor:pointer}
+.dots .on{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.hctrl{position:absolute;z-index:7;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;border:1px solid #ffffff55;border-radius:50%;background:#08080cb8;color:#fff;backdrop-filter:blur(12px);transition:background .2s,transform .2s}
+.hctrl:hover{background:rgba(var(--accrgb),.8);transform:translateY(-50%) scale(1.06)}.hctrl.prev{left:12px}.hctrl.next{right:12px}.hctrl svg{width:19px;height:19px}
+.tk{overflow:hidden;border:1px solid var(--line);border-radius:99px;margin:18px 0;padding:8px 0;white-space:nowrap;font-size:11px;letter-spacing:.2em;color:var(--mute)}
+.tk div{display:inline-block;animation:mq 50s linear infinite}.tk b{color:var(--acc);margin:0 14px}
+@keyframes mq{to{transform:translateX(-50%)}}
+.rail{display:flex;gap:14px;overflow-x:auto;padding:6px 4px 16px 14px;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.rk{flex:0 0 200px;position:relative;scroll-snap-align:start;padding-left:44px}
+.rk i{position:absolute;left:2px;bottom:30px;font-style:normal;font-size:96px;font-weight:900;line-height:.8;color:transparent;-webkit-text-stroke:2px var(--acc);
+ z-index:3;text-shadow:0 0 30px rgba(var(--accrgb),.3);letter-spacing:-.08em}
+.rk .pc{width:140px;margin-left:auto}
+.chips,.rail,.days{cursor:grab;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}.chips.dragging,.rail.dragging,.days.dragging{cursor:grabbing;user-select:none;scroll-snap-type:none}
+/* community: each comment card sits on the commenter's own banner (--bn) */
+.cm{flex:0 0 clamp(300px,27vw,520px);height:218px;position:relative;display:flex;align-items:flex-start;gap:12px;text-align:left;padding:16px;scroll-snap-align:start;overflow:hidden;contain:layout paint}
+.glass.cm{background:radial-gradient(240px circle at var(--mx,50%) var(--my,-80%),rgba(var(--accrgb),.18),transparent 65%),linear-gradient(90deg,rgba(5,5,7,.55),rgba(5,5,7,.12)),var(--bn,linear-gradient(135deg,rgba(var(--accrgb),.45),rgba(124,58,237,.35))) center/cover,#0a0a0f}
+.cm .cav{width:44px;height:44px;border-radius:50%;background:var(--acc) center/cover;color:#000;display:grid;place-items:center;font-weight:800;flex:none;border:1px solid #ffffff55}
+.cm>div:nth-child(2){flex:1;min-width:0}.cm p{color:var(--ink);font-size:clamp(14px,1vw,16px);line-height:1.5;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:8px 0}
+.cm small{color:var(--mute);font-size:11px}.cm b[data-go]{font-size:14px}
+.cm .th{width:90px;height:132px;border-radius:9px;background-size:cover;background-position:center;flex:none;margin-left:auto;border:1px solid rgba(255,255,255,.25)}
+.sb .lay{margin-bottom:12px!important}
+
+/* ============ 7. POSTERS, BROWSE, STRIPES ============ */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pc{position:relative;text-align:left;display:block;width:100%}
+.pc .im{aspect-ratio:2/3;background-size:cover;background-position:center;border:1px solid var(--line);border-radius:14px;transition:.35s;position:relative;overflow:hidden}
+.pc .im:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.85))}
+.pc:hover .im{transform:translateY(-5px);border-color:var(--acc);box-shadow:0 12px 30px rgba(var(--accrgb),.3)}
+.pc .sc{position:absolute;top:6px;left:6px;background:#000c;padding:0 6px;font-size:10px;color:#fbbf24;z-index:2}
+.pc b{display:-webkit-box;font-size:12px;margin-top:7px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc small{color:var(--mute);font-size:10px}
+.sb{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sb input{flex:1;min-width:200px;padding:13px 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.04);outline:0}
+.sb select{border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:#0b0b10}
+.sb input:focus,.sb select:focus{border-color:var(--acc)}
+/* stripes: wide band = blurred cover as backdrop + the real poster on the left */
+.spl{display:grid;gap:10px}
+.stp{position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:104px;padding:10px 16px 10px 10px;border-radius:18px;overflow:hidden;border:1px solid var(--line);text-align:left;transition:.3s}
+.stp .bi{position:absolute;inset:-14px;filter:blur(14px) saturate(1.3) brightness(.62)}
+.stp:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,5,7,.55),rgba(5,5,7,.12) 55%,rgba(5,5,7,.6))}
+.stp>*:not(.bi){position:relative;z-index:2}
+.stp .po{width:58px;height:86px;flex:none;border-radius:10px;border:1px solid rgba(255,255,255,.28);box-shadow:0 8px 22px rgba(0,0,0,.55);transition:.3s}
+.stp:hover{border-color:var(--acc);box-shadow:0 0 26px rgba(var(--accrgb),.25)}
+.stp:hover .po{transform:translateY(-3px) rotate(-2deg)}
+.stp b{display:-webkit-box;font-size:14px;line-height:1.25;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.stp small{color:rgba(255,255,255,.7);font-size:10px;display:block;margin-bottom:3px}
+.stp .tt{margin-left:auto;color:#fbbf24;white-space:nowrap}
+
+/* ============ 8. SCHEDULE ============ */
+.days{display:flex;gap:6px;overflow-x:auto;margin-bottom:22px}
+.days button{flex:1;min-width:84px;padding:9px;border:1px solid var(--line);border-radius:var(--r);font-size:11px;color:var(--mute)}
+.days b{display:block;font-size:20px;color:var(--ink)}
+.days .on{background:var(--acc);border-color:var(--acc);color:#000}.days .on b{color:#000}
+.tl{position:relative;padding-left:22px;border-left:1px dashed var(--line);margin-left:6px}
+.ti{position:relative;margin-bottom:12px}
+.ti:before{content:"";position:absolute;left:-28px;top:6px;width:10px;height:10px;background:var(--bg);border:2px solid var(--acc);border-radius:50%;box-shadow:0 0 12px var(--acc)}
+.ti time{font-size:11px;letter-spacing:.2em;color:var(--acc);display:block;margin-bottom:5px}
+.sr{display:flex;gap:12px;align-items:center;padding:10px;width:100%;text-align:left}
+.sr .im{width:48px;height:66px;flex:none;background-size:cover;border-radius:10px}
+.sr b{display:block;font-size:13px}.sr small{color:var(--mute)}
+
+/* ============ 9. PROFILE (banner lives behind the name card) ============ */
+.me{position:relative;display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;min-height:230px;padding:22px 22px 32px;overflow:hidden}.me .upmsg{flex-basis:100%;margin:-12px 0 0 102px}
+.glass.me{background:radial-gradient(280px circle at var(--mx,50%) var(--my,-80%),rgba(var(--accrgb),.2),transparent 65%),
+ linear-gradient(180deg,rgba(5,5,7,.15),rgba(5,5,7,.88)),
+ var(--bn,radial-gradient(circle at 15% 25%,var(--m1),transparent 55%),radial-gradient(circle at 70% 85%,var(--m2),transparent 55%),radial-gradient(circle at 92% 18%,var(--m3),transparent 55%)) center/cover,#0a0a0f}
+.me .cb{position:absolute;top:12px;right:12px;z-index:4;background:rgba(0,0,0,.45);backdrop-filter:blur(8px)}
+.me>div{position:relative;z-index:2;text-shadow:0 1px 10px rgba(0,0,0,.85)}
+.av{width:84px;height:84px;display:grid;place-items:center;font-size:34px;font-weight:900;background:var(--acc) center/cover;color:#000;border-radius:26px;cursor:pointer;border:2px solid rgba(255,255,255,.25)}
+.me input{font-size:20px;font-weight:800;border-bottom:1px dashed var(--line);width:210px;outline:0;padding:2px 0}
+.me input:focus{border-color:var(--acc)}
+.meta{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--mute)}.meta b{color:var(--ink)}
+.xp{height:6px;background:var(--line);margin:8px 0;width:260px;max-width:100%;border-radius:9px;overflow:hidden}
+.xp i{display:block;height:100%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.bd{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.bd .tag{opacity:.35}.bd .tag.on{opacity:1;background:rgba(var(--accrgb),.12);font-weight:700;box-shadow:0 0 10px rgba(var(--accrgb),.16)}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.sw button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:7px 13px;font-size:11px;border-radius:99px}
+.sw .on{border-color:var(--acc);box-shadow:0 0 14px rgba(var(--accrgb),.5)}.sw i{width:11px;height:11px;border-radius:50%}
+.pk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--mute)}
+.pk input[type=color]{width:46px;height:30px;padding:0;border:1px solid var(--line);border-radius:10px}
+.prev{height:84px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px}
+.mp{display:flex;gap:10px;margin-bottom:12px}
+.mp input{flex:1;min-width:0;height:44px;padding:0;border:1px solid var(--line);border-radius:var(--r);background:none}
+
+/* ============ 10. TITLE POP-UP ============ */
+#md{position:fixed;inset:0;z-index:70;display:none;place-items:center;background:rgba(0,0,0,.78);backdrop-filter:blur(7px);padding:14px}#md.on{display:grid}
+.mb{width:min(600px,100%);max-height:92vh;overflow:auto;background:#09090d;border:1px solid rgba(var(--accrgb),.55);border-radius:22px;box-shadow:0 0 60px rgba(var(--accrgb),.25)}
+.mh{height:140px;background-size:cover;background-position:center;position:relative}
+.mh:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent,#09090d)}
+.mx{position:absolute;right:10px;top:10px;width:30px;height:30px;background:#000b;border-radius:50%;z-index:2}
+.mi{padding:0 20px 20px;margin-top:-50px;position:relative;z-index:2;display:grid;grid-template-columns:96px 1fr;gap:14px}
+.mi .im{width:96px;height:140px;background-size:cover;border:1px solid var(--line);border-radius:14px}
+.mi h3{font-size:18px;line-height:1.15;margin:6px 0}
+.ds{grid-column:1/-1;color:var(--mute);font-size:12px;max-height:84px;overflow:auto}.mf{grid-column:1/-1}
+.mt{height:5px;background:var(--line);margin:8px 0 14px;border-radius:9px;overflow:hidden}
+.mt i{display:block;height:100%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.stars{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:8px 0 12px}
+.stars button{aspect-ratio:1;border:1px solid var(--line);font-size:12px;border-radius:10px}
+.stars .on{background:var(--acc);color:#000;border-color:var(--acc)}
+.rn{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:11px;color:var(--mute)}
+.rn input{width:86px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);outline:0}
+.rn input:focus{border-color:var(--acc)}
+
+/* ============ 11. DOCK ============ */
+.dock{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:2px;padding:5px;background:rgba(10,10,14,.75);
+ backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px}
+.dock a{padding:7px 14px;text-align:center;color:var(--mute);text-decoration:none;font-size:9px;letter-spacing:.15em;white-space:nowrap;border-radius:16px;transition:.2s}
+.dock a b{display:grid;place-items:center;height:22px;font-size:16px;font-weight:400;line-height:1.1}.dock a b svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.dock a span{display:block}
+.dock a.on{background:var(--acc);color:#000}
+.dock{gap:1px;padding:4px;border-radius:18px}
+.dock a{padding:6px 11px;font-size:0;letter-spacing:0}
+.dock a b{height:20px}.dock a b svg{width:17px;height:17px}
+.dock a span{display:none}
+.scroll-brand{position:fixed;top:12px;left:14px;z-index:35;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:rgba(10,10,14,.78);backdrop-filter:blur(14px);opacity:0;visibility:hidden;transform:translateY(-8px);transition:.2s}
+.scroll-brand.show{opacity:1;visibility:visible;transform:none}
+.scroll-brand svg{width:22px;height:22px;fill:var(--acc)}
+.scroll-brand:focus-visible{outline:2px solid var(--acc)}
+
+/* ============ 13. PEOPLE & PUBLIC PROFILES ============ */
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pp{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:132px;padding:14px;text-align:left;overflow:hidden}
+.glass.pp{background:radial-gradient(240px circle at var(--mx,50%) var(--my,-80%),rgba(var(--accrgb),.22),transparent 65%),
+ linear-gradient(180deg,rgba(5,5,7,.12),rgba(5,5,7,.86)),var(--bn,linear-gradient(135deg,rgba(var(--accrgb),.4),rgba(124,58,237,.3))) center/cover,#0a0a0f}
+.pp .cav{width:44px;height:44px;border:2px solid rgba(255,255,255,.3);margin-bottom:6px}
+.pp b{font-size:14px}.pp small{color:rgba(255,255,255,.7);font-size:10px}
+.back{font-size:11px;letter-spacing:.2em;color:var(--mute);margin:22px 0 -6px;display:inline-block}.back:hover{color:var(--acc)}
+.uname{font-size:22px;font-weight:800}
+#uav{cursor:default}
+.mini{font-size:10px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px}
+.lnk{margin-top:4px;font-size:11px;letter-spacing:.2em;color:var(--acc)}.lnk:hover{text-decoration:underline}
+.notice{display:none;margin:12px 0;padding:10px 14px;border:1px solid #f87171;border-radius:12px;color:#fca5a5;font-size:12px;background:rgba(127,29,29,.25)}
+.cm b[data-go]{cursor:pointer;text-decoration:underline dotted}
+
+/* ============ 14. ADMIN PANEL ============ */
+.adm .seg{margin-bottom:14px}
+.adm .glass p{margin-bottom:10px}
+.lock{max-width:420px;margin:30px auto;text-align:center}
+.lock input{width:100%;min-height:48px;padding:13px 14px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.05);outline:0;margin:12px 0 4px;text-align:center;letter-spacing:.3em;font-size:16px;user-select:text;-webkit-user-select:text;touch-action:manipulation;caret-color:var(--acc);-webkit-appearance:none}
+.lock input:focus{border-color:var(--acc)}
+.lock input::placeholder{letter-spacing:.3em}.lock .pwrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.lock .pwshow{margin-top:8px;min-width:62px;min-height:44px;border:1px solid var(--line);border-radius:10px;font-size:10px;letter-spacing:.12em;color:var(--mute)}.lock .pwshow:focus-visible,.lock input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tr [contenteditable="true"]{min-height:38px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);outline:0;user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
+.tr [contenteditable="true"]:focus,.tr [contenteditable="true"].ed{border-color:var(--acc)}
+.upmsg{min-height:18px;margin:4px 0 0;color:var(--mute);font-size:10px}
+.err{color:#f87171;font-size:11px;min-height:18px;margin:4px 0}.okk{color:#4ade80;font-size:11px}
+.tg{margin:20px 0 8px;font-size:10px;letter-spacing:.25em;color:var(--acc)}
+.tr{display:grid;gap:4px;padding:10px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.tr label{font-size:10px;color:var(--mute);display:flex;justify-content:space-between;gap:10px}.tr label span:last-child{opacity:.7;text-align:right}
+.tr input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.05);outline:0}
+.tr input:focus,.tr input.ed{border-color:var(--acc)}
+.ur{display:flex;gap:12px;align-items:center;padding:12px;flex-wrap:wrap;margin-bottom:8px}
+.ur .cav{width:40px;height:40px}.ur .who{flex:1;min-width:150px}.ur small{color:var(--mute);font-size:10px;display:block}
+.ur .acts{display:flex;gap:6px;flex-wrap:wrap}.ur .btn{padding:7px 12px;margin:0;font-size:10px}
+.btn.d{background:#7f1d1d;color:#fff}.btn.w{background:#92400e;color:#fff}
+.ev{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 12px;font-size:12px;align-items:start;margin-bottom:6px}
+.ev time{color:var(--mute);font-size:10px}.ev .tag{margin:0 6px 0 0}.ev span.dt{color:var(--mute)}
+.vp{width:100%;max-height:220px;border-radius:var(--r);background:#000;margin:10px 0}
+iframe.vp{height:220px}
+
+/* ============ 15. RESPONSIVE & MOTION ============ */
+@media(max-width:760px){.tabs{display:none}}
+@media(max-width:520px){.dock a span{display:none}.dock a{padding:9px 13px}.dock a b{font-size:19px}}
+@media(max-width:560px){.hc{width:150px;height:222px;margin-left:-75px}.dots{display:none}.hctrl{width:36px;height:36px}.dock a{padding:7px 10px}.rk i{font-size:76px}
+ .mi{grid-template-columns:78px 1fr}.mi .im{width:78px;height:114px}}
+@media(max-width:520px){.cm{flex-basis:calc(100vw - 40px);height:205px;padding:14px 12px;gap:9px}.cm .th{width:82px;height:122px}.cm .cav{width:38px;height:38px}.cm p{font-size:14px;margin-top:8px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#mesh i,.gb,.tk div{animation:none}.v{animation:none;transition:none}*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+*,*::before,*::after{scrollbar-width:none;-ms-overflow-style:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+</style></head>
+<body class="locked">
+<div id="site-bg" aria-hidden="true"><video id="siteBgVideo" autoplay loop muted playsinline preload="none"></video></div>
+<div id="mesh"><i></i><i></i><i></i><i></i></div>
+<canvas id="fx"></canvas>
+
+<!-- ============ INTRO: loop video + giant colour-inverting logo ============ -->
+<section id="gate">
+  <div class="gb"></div><!-- animated mesh: shows if the video cannot load -->
+  <video id="gv" autoplay loop playsinline preload="auto">
+    <source src="/media/hero-loop.webm" type="video/webm">
+    <source src="/media/hero-loop.mp4" type="video/mp4">
+  </video>
+  <h1 class="logo" data-t="intro.logo">COSMOS</h1>
+  <div class="gfoot">
+    <p class="sub" data-t="intro.sub">YOUR COMPLETE ANIME UNIVERSE</p>
+    <button class="go" id="start" data-t="intro.btn">CLICK HERE TO START</button>
+  </div>
+</section>
+
+<div class="app">
+  <div class="top">
+    <button class="brand-home" id="brandHome" data-t="nav.brand" aria-label="Return to COSMOS welcome screen">COSMOS</button>
+    <div class="tabs">
+      <a href="#/home" data-go="home" data-t="nav.home">HOME</a>
+      <a href="#/browse" data-go="browse" data-t="nav.browse">BROWSE</a>
+      <a href="#/seasons" data-go="seasons" data-t="nav.seasons">SEASONS</a>
+      <a href="#/sched" data-go="sched" data-t="nav.sched">SCHEDULE</a>
+      <a href="#/people" data-go="people" data-t="nav.people">PEOPLE</a>
+      <a href="#/list" data-go="list" data-t="nav.list">LIST</a>
+      <a href="#/me" data-go="me" data-t="nav.you">YOU</a>
+    </div>
+    <small id="st">ANILIST · LINKING…</small>
+  </div>
+<button class="scroll-brand" id="scrollBrand" aria-label="Return to COSMOS welcome screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21 21 3v18z"/></svg></button>
+
+  <div class="wrap">
+    <div class="off" id="off">OFFLINE · SAMPLE DATA</div>
+
+    <!-- ============ HOME ============ -->
+    <section class="v" id="v-home">
+      <div class="hero br" tabindex="0" aria-roledescription="carousel" aria-label="Featured anime">
+        <div class="hbg" id="hbg"></div>
+        <div class="hm"><span><span data-t="home.featured">— FEATURED /</span> <span id="fi">01</span></span><span id="ft"></span></div>
+        <div class="stack" id="stack"></div><div class="dots" id="dots"></div>
+        <button class="hctrl prev" id="hprev" aria-label="Previous featured anime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <button class="hctrl next" id="hnext" aria-label="Next featured anime"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+        <div class="hi">
+          <span class="tag" id="hf"></span><span class="tag g" id="he"></span><h3 id="hn"></h3>
+          <button class="btn p" id="rate" data-t="hero.rate">★ RATE NOW</button><button class="btn" id="insp" data-t="hero.inspect">INSPECT ↗</button>
+        </div>
+      </div>
+      <div class="tk"><div id="tk"></div></div>
+
+      <h2 class="sec" data-t="home.overview">OVERVIEW</h2>
+      <div class="grid ov">
+        <div class="glass br"><div class="n">∞</div><h3 data-t="ov.1.t">Massive Library</h3><p data-t="ov.1.p">Every series on AniList.</p></div>
+        <div class="glass br"><div class="n">24H</div><h3 data-t="ov.2.t">Release Calendar</h3><p data-t="ov.2.p">7-day airing timeline.</p></div>
+      </div>
+
+      <h2 class="sec" data-t="home.community">COMMUNITY</h2>
+      <div class="rail" id="comm"></div>
+      <button class="lnk" data-go="people" data-t="home.people">SEE ALL MEMBERS →</button>
+
+      <h2 class="sec" data-t="home.top">TOP 010 · RANKED</h2>
+      <div class="seg" id="seg"><button class="on" data-k="w" data-t="home.week">WEEK</button><button data-k="m" data-t="home.month">MONTH</button></div>
+      <div class="rail" id="rank"></div>
+
+      <h2 class="sec" data-t="home.today">AIRING TODAY</h2>
+      <div class="pgrid" id="today"></div>
+    </section>
+
+    <!-- ============ BROWSE (multi-genre) ============ -->
+    <section class="v" id="v-browse">
+      <h1 class="pg"><span data-t="browse.a">Browse</span> <span class="g" data-t="browse.b">Anime</span></h1>
+      <p class="lead" data-t="browse.lead">Powered by the AniList database.</p>
+      <div class="sb">
+        <input id="q" data-tp="browse.ph" placeholder="SEARCH ANIME…">
+        <select id="so"><option value="TRENDING_DESC">Trending</option><option value="POPULARITY_DESC">Popular</option><option value="SCORE_DESC">Top rated</option><option value="START_DATE_DESC">Newest</option></select>
+        <select id="browse-kind" aria-label="Browse media type"><option value="ANIME">Anime</option><option value="MANGA">Manga</option><option value="MANHWA">Manhwa</option></select>
+        <div class="seg lay" style="margin:0"><button data-l="g" data-t="lay.grid">▦ POSTERS</button><button data-l="s" data-t="lay.stripes">☰ STRIPES</button></div>
+      </div>
+      <div class="mini" data-t="browse.gl">PICK ONE OR MORE GENRES</div>
+      <div class="chips" id="gn"></div>
+      <div class="pgrid" id="bg"></div><button class="btn" id="bmore" style="display:none;margin:22px auto">LOAD MORE ANIME</button>
+    </section>
+
+    <!-- ============ SEASON CALENDAR ============ -->
+    <section class="v" id="v-seasons">
+      <h1 class="pg"><span data-t="seas.a">Season</span> <span class="g" data-t="seas.b">Calendar</span></h1>
+      <p class="lead" data-t="seas.lead">What is airing, what has aired and what is coming — by season and year.</p>
+      <div class="sb">
+        <input id="sq" data-tp="seas.ph" placeholder="SEARCH THIS SEASON…">
+        <select id="sy"></select>
+        <div class="seg lay" style="margin:0"><button data-l="g" data-t="lay.grid">▦ POSTERS</button><button data-l="s" data-t="lay.stripes">☰ STRIPES</button></div>
+      </div>
+      <div class="seg" id="ss"><button data-s="WINTER" data-t="seas.winter">WINTER</button><button data-s="SPRING" data-t="seas.spring">SPRING</button><button data-s="SUMMER" data-t="seas.summer">SUMMER</button><button data-s="FALL" data-t="seas.fall">FALL</button></div>
+      <div class="chips" id="sst"><button data-st="" data-t="seas.all">ALL STATUSES</button><button data-st="RELEASING" data-t="seas.air">AIRING NOW</button><button data-st="FINISHED" data-t="seas.fin">RELEASED</button><button data-st="NOT_YET_RELEASED" data-t="seas.up">UPCOMING</button></div>
+      <div class="mini" id="sinfo"></div>
+      <div class="pgrid" id="sg"></div><button class="btn" id="smore" style="display:none;margin:22px auto">LOAD MORE ANIME</button>
+    </section>
+
+    <!-- ============ SCHEDULE ============ -->
+    <section class="v" id="v-sched">
+      <h1 class="pg"><span data-t="sched.a">Release</span> <span class="g" data-t="sched.b">Schedule</span></h1>
+      <p class="lead" data-t="sched.lead">Upcoming anime releases by day · your local time.</p>
+      <div class="days" id="days"></div><div class="tl" id="tl"></div>
+    </section>
+
+    <!-- ============ PEOPLE ============ -->
+    <section class="v" id="v-people">
+      <h1 class="pg"><span data-t="people.a">Cosmos</span> <span class="g" data-t="people.b">People</span></h1>
+      <p class="lead" data-t="people.lead">Open any member's profile and library.</p>
+      <div class="sb"><input id="pq" data-tp="people.ph" placeholder="SEARCH MEMBERS…"></div>
+      <div class="people" id="pl"></div>
+    </section>
+
+    <!-- ============ ANOTHER MEMBER'S PROFILE ============ -->
+    <section class="v" id="v-user">
+      <button class="back" data-go="people" data-t="user.back">← ALL MEMBERS</button>
+      <div class="glass br me" id="uc">
+        <div class="av" id="uav">?</div>
+        <div>
+          <div class="uname" id="un2"></div>
+          <div class="meta"><span>LVL <b id="ulv"></b></span><span>XP <b id="uxp"></b></span><span>TITLES <b id="utc"></b></span><span>EPISODES <b id="uec"></b></span></div>
+          <div class="xp"><i id="uxb"></i></div><div class="bd" id="ubd"></div>
+        </div>
+      </div>
+      <div class="seg lay" style="margin:14px 0 0"><button data-l="g" data-t="lay.grid">▦ POSTERS</button><button data-l="s" data-t="lay.stripes">☰ STRIPES</button></div>
+      <div class="chips" id="ut"></div>
+      <div class="pgrid" id="ug"></div>
+    </section>
+
+    <!-- ============ MY LIST ============ -->
+    <section class="v" id="v-list">
+      <h1 class="pg"><span data-t="list.a">My</span> <span class="g" data-t="list.b">List</span></h1>
+      <p class="lead" id="lc"></p>
+      <div class="sb"><button class="btn" id="lib-export">DOWNLOAD LIBRARY</button><button class="btn" id="lib-import-btn">IMPORT LIBRARY</button><input id="lib-import" type="file" accept="application/json,.json" hidden></div>
+      <div class="chips" id="lt"></div><div class="pgrid" id="lg"></div>
+    </section>
+
+    <!-- ============ YOUR PROFILE ============ -->
+    <section class="v" id="v-me">
+      <h1 class="pg"><span data-t="me.a">Your</span> <span class="g" data-t="me.b">Profile</span></h1>
+      <input type="file" id="bnf" accept="image/png,image/jpeg,image/webp,image/gif" hidden><input type="file" id="avf" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <div class="notice" id="mn"></div>
+      <div class="glass br me" id="mec">
+        <button class="btn cb" id="bnb" data-t="me.cb">▲ CHANGE BANNER</button>
+        <div class="av" id="av">?</div>
+        <div>
+          <input id="un" maxlength="24" spellcheck="false"><div id="um" class="lead" style="margin:0;font-size:11px"></div>
+          <div class="meta"><span>LVL <b id="lv"></b></span><span>XP <b id="xv"></b></span><span>TITLES <b id="tc"></b></span><span>EPISODES <b id="ec"></b></span></div>
+          <div class="xp"><i id="xb"></i></div><div class="bd" id="bd"></div>
+        </div>
+        <div class="upmsg" id="upmsg" role="status" aria-live="polite"></div>
+      </div>
+
+      <h2 class="sec" data-t="me.theme">YOUR THEME · ONLY YOU SEE IT</h2>
+      <div class="glass"><div class="pk"><span>CUSTOM ACCENT</span><input type="color" id="cp" value="#ef4444"></div><div class="sw" id="sw"></div></div>
+
+      <h2 class="sec" data-t="me.mesh">YOUR MESH GRADIENT</h2>
+      <div class="glass">
+        <div class="prev" id="pv"></div><div class="mp" id="mp"></div><div class="sw" id="mpre"></div>
+        <div class="pk"><span>GLOW</span><input type="range" id="mint" min="0" max="100"><button class="btn" id="mmo"></button><button class="btn" id="msh">⟳ SHUFFLE</button></div>
+      </div>
+
+      <h2 class="sec" data-t="me.privacy">PRIVACY</h2>
+      <div class="glass"><p data-t="me.privacy.p">Let other members open your profile and library.</p>
+        <div class="seg" id="pub" style="margin:10px 0 0"><button data-k="1" data-t="me.pub">PUBLIC</button><button data-k="0" data-t="me.priv">PRIVATE</button></div></div>
+
+      <h2 class="sec" data-t="me.admin">ADMIN</h2>
+      <div class="glass"><p data-t="me.admin.p">Staff only. A password is required.</p>
+        <button class="btn p" data-go="admin" data-t="me.admin.btn" style="margin-top:10px">OPEN ADMIN PANEL →</button></div>
+    </section>
+
+    <!-- ============ ADMIN PANEL (password protected) ============ -->
+    <section class="v adm" id="v-admin">
+      <h1 class="pg">Admin <span class="g">Panel</span></h1>
+      <div id="ab"></div>
+    </section>
+  </div>
+</div>
+
+<nav class="dock" id="dock">
+  <a href="#/home" data-go="home" aria-label="Home"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></b><span data-t="nav.home">HOME</span></a>
+  <a href="#/browse" data-go="browse" aria-label="Browse"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="15" width="7" height="6" rx="1"/></svg></b><span data-t="nav.browse">BROWSE</span></a>
+  <a href="#/seasons" data-go="seasons" aria-label="Season calendar"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h.01M12 13h.01M16 13h.01M8 17h.01M12 17h.01"/></svg></b><span data-t="nav.seasons">SEASONS</span></a>
+  <a href="#/sched" data-go="sched" aria-label="Release schedule"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></b><span data-t="nav.sched">SCHEDULE</span></a>
+  <a href="#/people" data-go="people" aria-label="Community members"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></b><span data-t="nav.people">PEOPLE</span></a>
+  <a href="#/list" data-go="list" aria-label="My anime list"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></b><span data-t="nav.list">LIST</span></a>
+  <a href="#/me" data-go="me" aria-label="Your profile"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></b><span data-t="nav.you">YOU</span></a>
+</nav>
+<div id="md"><div class="mb" id="mb"></div></div>
+
+<script type="module" src="/js/blob-upload.js"></script>
+<script>
+/* ==========================================================================
+   COSMOS — single-page front end
+   1 utilities · 2 state · 3 editable site text · 4 AniList · 5 account sync
+   6 look & feel · 7 router · 8 pages · 9 admin panel · 10 title pop-up · 11 boot
+   ========================================================================== */
+
+/* ---------- 1. utilities ---------- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function cleanRich(s){const t=document.createElement("template");t.innerHTML=String(s??"");const allowed=new Set(["SPAN","B","STRONG","I","EM","U","BR"]),drop=new Set(["SCRIPT","STYLE","IFRAME","OBJECT","SVG","MATH"]);const style=(input)=>{const out=[];for(const part of input.split(";")){const i=part.indexOf(":");if(i<0)continue;const k=part.slice(0,i).trim().toLowerCase(),v=part.slice(i+1).trim();const ok=k=="font-family"&&/^[a-z0-9 _'",-]{1,100}$/i.test(v)||k=="font-size"&&/^(?:\d{1,3}(?:\.\d{1,2})?(?:px|pt|em|rem|%)|small|medium|large|x-large|xx-large)$/i.test(v)||k=="font-weight"&&/^(?:normal|bold|[1-9]00)$/i.test(v)||k=="font-style"&&/^(?:normal|italic|oblique)$/i.test(v)||k=="text-decoration"&&/^(?:none|underline|line-through|overline)$/i.test(v)||k=="color"&&/^(?:#[0-9a-f]{3,8}|[a-z]{1,24}|rgba?\([0-9.,%\s]+\))$/i.test(v);if(ok)out.push(`${k}:${v}`)}return out.join(";")};const walk=node=>[...node.childNodes].forEach(n=>{if(n.nodeType!==1)return;if(drop.has(n.tagName)){n.remove();return}if(n.tagName==="FONT"){const face=n.getAttribute("face")||"",span=document.createElement("span");if(/^[a-z0-9 _\x27,-]{1,100}$/i.test(face))span.setAttribute("style",`font-family:${face}`);span.append(...n.childNodes);n.replaceWith(span);walk(span);return}if(!allowed.has(n.tagName)){n.replaceWith(...n.childNodes);return}const inline=n.getAttribute("style")||"";for(const a of [...n.attributes])n.removeAttribute(a.name);const st=n.tagName=="SPAN"?style(inline):"";if(st)n.setAttribute("style",st);walk(n)});walk(t.content);return t.innerHTML}
+function applyText(el,value){const s=String(value??"");if(/<\/?(?:span|b|strong|i|em|u|br)\b/i.test(s))el.innerHTML=cleanRich(s);else el.textContent=s}
+function deviceKey(){try{let id=localStorage.getItem("cosmos_device_id");if(!id){id=crypto.randomUUID();localStorage.setItem("cosmos_device_id",id)}return id}catch{return ""}}
+const DEVICE_ID=deviceKey();
+const apx=async(p,o={})=>{try{const r=await fetch(p,{headers:{"Content-Type":"application/json","X-Cosmos-Device":DEVICE_ID,...o.headers},...o,body:o.body&&JSON.stringify(o.body)});let d=null;try{d=await r.json()}catch(e){}return{ok:r.ok,status:r.status,data:d}}catch(e){return{ok:false,status:0,data:null}}};
+const api=(p,o)=>apx(p,o).then(r=>r.ok?r.data:null);
+const ago=t=>{const x=(Date.now()-new Date(t))/1e3;return x<60?"now":x<3600?Math.floor(x/60)+"m":x<86400?Math.floor(x/3600)+"h":Math.floor(x/86400)+"d"};
+const debounce=(f,ms=350)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+const css=u=>u?`url("${String(u).replace(/"/g,"%22")}")`:"";
+
+/* ---------- 2. state (this browser) ---------- */
+let S;try{S=JSON.parse(localStorage.getItem("cx2"))}catch(e){}
+S=S||{};S.list=S.list||{};S.acc=S.acc||"#ef4444";
+let ME=null,pTm,lastP="";
+const profileReady=new Promise(resolve=>{window.cosmosProfileReady=resolve});
+const save=()=>{try{localStorage.setItem("cx2",JSON.stringify(S))}catch(e){}clearTimeout(pTm);pTm=setTimeout(pushP,1500)};
+// personal look-and-feel is saved on the member's own account, so it only changes THEIR view
+const pushP=()=>{if(!S.mesh)return;const p={acc:S.acc,mesh:S.mesh,lay:S.lay||"g",pub:S.pub!==false},j=JSON.stringify(p);if(j!=lastP){lastP=j;api("/api/profile",{method:"POST",body:{prefs:p}})}};
+
+/* ---------- 3. site text the admin can rewrite ---------- */
+let TX={};
+// wording that is produced by JavaScript (static wording is tagged data-t / data-tp in the HTML)
+const JT={"modal.rating":"YOUR RATING","modal.points":"OR TYPE POINTS","modal.add":"ADD TO MY LIST","modal.update":"UPDATE ENTRY","modal.saved":"SAVED ✓",
+ "modal.comments":"COMMENTS","modal.cph":"WRITE A COMMENT…","modal.post":"POST","modal.nocm":"No comments yet.","modal.cerr":"Could not post (too fast, blocked, or backend offline).",
+ "comm.empty":"Stay tuned for more updates ✨","res.empty":"No results.","home.none":"Nothing airing today.","sched.none":"No releases found.","sched.pick":"COSMOS PICK",
+ "list.sync":"synced to your account","list.empty":"Open any anime and tap “Add to list” to save it.","list.emptyh":"EMPTY",
+ "people.empty":"No members found.","lib.private":"This member keeps their library private.","lib.empty":"Nothing here yet.","user.nf":"Profile not found.",
+ "me.banned":"Your account is banned. Please contact the admin.","me.blocked":"Your account is blocked from commenting, renaming and uploading pictures."};
+const T=k=>TX[k]??JT[k]??"",TE=k=>cleanRich(T(k));
+function applyTx(){
+ $$("[data-t]").forEach(el=>{if(el.dataset.d===undefined)el.dataset.d=el.textContent;applyText(el,TX[el.dataset.t]??el.dataset.d)});
+ $$("[data-tp]").forEach(el=>{if(el.dataset.d===undefined)el.dataset.d=el.placeholder;el.placeholder=TX[el.dataset.tp]??el.dataset.d});
+}
+
+/* ---------- 4. AniList (same-origin server proxy avoids browser CORS/network blocks) ---------- */
+const F="id type countryOfOrigin title{romaji english} coverImage{extraLarge color} bannerImage averageScore episodes status format genres description(asHtml:false)";
+const MQ=`query($s:String,$gs:[String],$o:[MediaSort],$st:MediaStatus,$n:Int,$p:Int,$type:MediaType=ANIME){Page(page:$p,perPage:$n){pageInfo{hasNextPage currentPage} media(type:$type,isAdult:false,search:$s,genre_in:$gs,sort:$o,status:$st){${F}}}}`;
+const SEQ=`query($s:String,$se:MediaSeason,$y:Int,$st:MediaStatus,$n:Int,$p:Int){Page(page:$p,perPage:$n){pageInfo{hasNextPage currentPage} media(type:ANIME,isAdult:false,search:$s,season:$se,seasonYear:$y,status:$st,sort:POPULARITY_DESC){${F}}}}`,SEQ_ALL=SEQ.replace("$st:MediaStatus,","").replace("status:$st,","");
+const SQ=`query($a:Int,$b:Int){Page(perPage:50){airingSchedules(airingAt_greater:$a,airingAt_lesser:$b,sort:TIME){airingAt episode media{${F} isAdult}}}}`;
+const IDQ=`query($ids:[Int]){Page(perPage:50){media(id_in:$ids){id coverImage{extraLarge}}}}`;
+const D={},C={};
+const norm=m=>D[m.id]={id:m.id,type:m.type,country:m.countryOfOrigin,t:m.title.english||m.title.romaji,img:m.coverImage?.extraLarge,ban:m.bannerImage,sc:m.averageScore,ep:m.episodes,st:m.status,fmt:m.format,g:m.genres||[],d:(m.description||"").replace(/<[^>]+>/g,"")};
+async function gql(q,v){const k=JSON.stringify([q,v]);if(C[k])return C[k];const r=await fetch("/api/anilist",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,variables:v})});const payload=await r.json().catch(()=>({}));if(!r.ok||!payload.data)throw new Error(payload.error||`AniList request failed (HTTP ${r.status}).`);return C[k]=payload.data}
+const SAMPLE=["Re:ZERO S4","Clevatess","Tomb Raider King","Naruto","One Piece","Bleach: TYBW","Detective Conan","Mushoku Tensei","Slime S4","HELL MODE"].map((t,i)=>({id:-i-1,t,img:null,sc:70+i,ep:12,st:["RELEASING","FINISHED","NOT_YET_RELEASED"][i%3],fmt:"TV",g:["Action"],d:"Sample entry shown because AniList could not be reached."}));
+const goOffline=reason=>{$("#off").style.display="block";$("#off").textContent="OFFLINE · SAMPLE DATA"+(reason?" · "+String(reason).slice(0,110):"");$("#st").textContent="ANILIST · OFFLINE"};
+async function media(v,q=MQ,n=24,p=1){try{const d=await gql(q,{n,p,...v});$("#off").style.display="none";$("#st").textContent="ANILIST · LIVE";const rows=d.Page.media.map(norm);rows.hasNextPage=!!d.Page.pageInfo?.hasNextPage;return rows}catch(x){goOffline(x.message);SAMPLE.forEach(m=>D[m.id]=m);const rows=[...SAMPLE];rows.hasNextPage=false;return rows}}
+async function open2(id){if(!D[id]){try{const d=await gql(`query($id:Int){Media(id:$id){${F}}}`,{id});norm(d.Media)}catch(e){return}}openM(id)}
+
+const gr=id=>`linear-gradient(145deg,hsl(${Math.abs(id)*47%360},65%,36%),hsl(${(Math.abs(id)*47+60)%360},60%,10%))`;
+const bg=m=>m.img?`url(${E(m.img)}) center/cover`:gr(m.id);
+const STL={RELEASING:"AIRING",FINISHED:"RELEASED",NOT_YET_RELEASED:"UPCOMING",CANCELLED:"CANCELLED",HIATUS:"HIATUS"},stl=s=>STL[s]||s||"";
+const sc10=m=>m.sc?(m.sc/10).toFixed(1):"–";
+const pc=(m,x="")=>`<button class="pc" ${m.id?`data-id="${m.id}"`:""}><div class="im br" style="background:${bg(m)}"><span class="sc">★ ${sc10(m)}</span></div><b>${E(m.t)}</b><small>${m.fmt||"TV"} · ${m.ep?"EP "+m.ep:stl(m.st)}${x}</small></button>`;
+// stripe layout: blurred cover as the backdrop AND the real poster on the left
+const strip=m=>`<button class="stp" ${m.id?`data-id="${m.id}"`:""}><div class="bi" style="background:${bg(m)}"></div><div class="po" style="background:${bg(m)}"></div><div><b>${E(m.t)}</b><small>${[m.fmt||"TV",m.ep?"EP "+m.ep:"",stl(m.st)].filter(Boolean).join(" · ")}</small>${(m.g||[]).slice(0,3).map(g=>`<span class="tag g">${E(g)}</span>`).join("")}</div><span class="tt">★ ${m._s||sc10(m)}</span></button>`;
+const drawL=(el,list,x)=>{const st=S.lay=="s";el.className=st?"spl":"pgrid";el.innerHTML=list.map(m=>st?strip(m):pc(m,x?x(m):"")).join("")||`<div class="empty"><b>0</b>${TE("res.empty")}</div>`};
+
+/* ---------- 5. account sync (your existing /api/* backend) ---------- */
+const SM={plan:"PLAN_TO_WATCH",watching:"IN_PROGRESS",hold:"BACKLOG",done:"COMPLETED"},RM=Object.fromEntries(Object.entries(SM).map(([a,b])=>[b,a]));
+async function pull(){
+ const me=await api("/api/me");ME=me;if(me&&!S.name)S.name=me.username;
+ if(me){if(me.prefs){const p=me.prefs;if(p.acc)S.acc=p.acc;if(p.mesh)S.mesh=p.mesh;if(p.lay)S.lay=p.lay;if(typeof p.pub=="boolean")S.pub=p.pub;
+   lastP=JSON.stringify({acc:S.acc,mesh:S.mesh,lay:S.lay||"g",pub:S.pub!==false});theme(S.acc);mesh();setLay()}
+  if(me.bannerUrl)S.banner=me.bannerUrl;if(me.avatarUrl)S.av=me.avatarUrl}
+ const lib=await api("/api/library");
+ (lib||[]).forEach(x=>{if(x.anilistId&&!S.list[x.anilistId])S.list[x.anilistId]={m:{id:x.anilistId,t:x.title,img:x.posterUrl,d:x.synopsis||"",ep:x.totalUnits,sc:x.globalRating,g:[],fmt:"TV"},st:RM[x.status]||"plan",score:x.personalScore||0,prog:x.progress||0,mid:x.mediaId}});
+ if(!S.name)S.name="GUEST_"+Math.floor(Math.random()*9000+1000);save();me$();window.cosmosProfileReady?.()}
+async function sync(id){const x=S.list[id];if(!x)return;
+ if(!x.mid){const r=await api("/api/library",{method:"POST",body:{anilistId:Number(id)||null,title:x.m.t,type:x.m.type||"ANIME",posterUrl:x.m.img,synopsis:(x.m.d||"").slice(0,400),totalUnits:x.m.ep,globalRating:x.m.sc}});if(r){x.mid=r.mediaId;save()}}
+ if(x.mid)api("/api/library/"+x.mid,{method:"PATCH",body:{status:SM[x.st],progress:x.prog,personalScore:x.score||null}})}
+function setE(id,p){const m=D[id];if(!S.list[id])S.list[id]={m,st:"plan",score:0,prog:0};Object.assign(S.list[id],p);save();sync(id)}
+const stats=L=>{const sc=L.filter(x=>x.score).length,dn=L.filter(x=>x.st=="done").length,eps=L.reduce((n,x)=>n+(Number(x.prog)||0),0),xp=L.length*25;
+ return{xp,lv:Math.floor(xp/100)+1,episodes:eps,B:[["FIRST ENTRY",L.length>=1],["COLLECTOR",L.length>=5],["CRITIC",sc>=3],["FINISHER",dn>=3],["LEVEL UP!",eps>=50],["LIMIT BREAK!",eps>=100],["LONG-RUNNER",eps>=150],["NOVICE EXPLORER",dn>=10],["ANIME ENTHUSIAST",dn>=15],["OTAKU",L.length>=20]]}};
+const LT=[["all","ALL"],["watching","WATCHING"],["plan","PLAN"],["hold","ON HOLD"],["done","COMPLETED"]];
+const tabs=(L,cur)=>LT.map(([k,n])=>`<button data-tab="${k}" class="${k==cur?"on":""}">${n} ${k=="all"?L.length:L.filter(x=>x.st==k).length}</button>`).join("");
+
+/* ---------- 6. look & feel: theme, mesh gradient, particles ---------- */
+const P=[["Obsidian","#d4d4d8"],["Blood Moon","#b91c1c"],["Crimson","#ef4444"],["Ocean","#22d3ee"],["Midnight","#6366f1"],["Forest","#22c55e"],["Purple","#a855f7"],["Rose","#f43f5e"]];
+let rgb="239,68,68";
+function theme(c){S.acc=c;const r=[1,3,5].map(k=>parseInt(c.substr(k,2),16)).join(",");rgb=r;const s=document.documentElement.style;s.setProperty("--acc",c);s.setProperty("--accrgb",r);save();$("#cp").value=c;$$("#sw button").forEach(b=>b.classList.toggle("on",b.dataset.c==c))}
+$("#sw").innerHTML=P.map(p=>`<button data-c="${p[1]}"><i style="background:${p[1]}"></i>${p[0]}</button>`).join("");
+$("#sw").onclick=e=>{const b=e.target.closest("button");b&&theme(b.dataset.c)};$("#cp").oninput=e=>theme(e.target.value);
+
+const MP=[["Sunset",["#ef4444","#7c3aed","#0ea5e9","#f59e0b"]],["Aurora",["#22d3ee","#7c3aed","#ec4899","#22c55e"]],["Deep Sea",["#0ea5e9","#1d4ed8","#06b6d4","#6366f1"]],["Toxic",["#84cc16","#22c55e","#facc15","#14b8a6"]],["Blood Moon",["#b91c1c","#7f1d1d","#f97316","#581c87"]],["Mono",["#e5e7eb","#6b7280","#9ca3af","#374151"]]];
+S.mesh=S.mesh||{c:[...MP[0][1]],i:42,mo:1};
+const hx=(h,s,l)=>{s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,"0")};return"#"+f(0)+f(8)+f(4)};
+$("#mp").innerHTML=S.mesh.c.map((c,i)=>`<input type="color" data-i="${i}" value="${c}">`).join("");
+$("#mpre").innerHTML=MP.map((p,j)=>`<button data-j="${j}"><i style="width:34px;height:12px;border-radius:99px;background:linear-gradient(90deg,${p[1].join(",")})"></i>${p[0]}</button>`).join("");
+function mesh(sv){const M=S.mesh,s=document.documentElement.style;M.c.forEach((c,i)=>s.setProperty("--m"+(i+1),c));s.setProperty("--mi",M.i/100);document.body.classList.toggle("still",!M.mo);
+ $$("#mp input").forEach((x,i)=>x.value=M.c[i]);$("#mint").value=M.i;$("#mmo").textContent="MOTION "+(M.mo?"ON":"OFF");
+ $("#pv").style.background=`radial-gradient(circle at 12% 30%,${M.c[0]},transparent 55%),radial-gradient(circle at 40% 90%,${M.c[1]},transparent 55%),radial-gradient(circle at 70% 20%,${M.c[2]},transparent 55%),radial-gradient(circle at 95% 80%,${M.c[3]},transparent 55%),#0a0a0f`;
+ if(sv)save()}
+$("#mp").oninput=e=>{S.mesh.c[+e.target.dataset.i]=e.target.value;mesh(1)};
+$("#mpre").onclick=e=>{const b=e.target.closest("button");if(b){S.mesh.c=[...MP[+b.dataset.j][1]];mesh(1)}};
+$("#mint").oninput=e=>{S.mesh.i=+e.target.value;mesh(1)};$("#mmo").onclick=()=>{S.mesh.mo=S.mesh.mo?0:1;mesh(1)};
+$("#msh").onclick=()=>{const h=Math.random()*360;S.mesh.c=[0,75,150,225].map(d=>hx((h+d)%360,80,55));mesh(1)};
+
+const cv=$("#fx"),cx=cv.getContext("2d");let ps=[],w,h;
+function size(){const d=Math.min(devicePixelRatio||1,1.5);w=innerWidth;h=innerHeight;cv.width=w*d;cv.height=h*d;cx.setTransform(d,0,0,d,0,0);const n=Math.min(64,Math.round(w*h/24000));while(ps.length<n)ps.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.5+.4});ps.length=n;ps.forEach(p=>{p.x=Math.min(p.x,w);p.y=Math.min(p.y,h)})}
+function L(){if(document.hidden)return;cx.clearRect(0,0,w,h);ps.forEach((p,i)=>{p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;cx.fillStyle=`rgba(${rgb},.7)`;cx.fillRect(p.x,p.y,p.r*1.6,p.r*1.6);
+ for(let j=i+1;j<ps.length;j++){const q=ps[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<105){cx.strokeStyle=`rgba(${rgb},${.16*(1-d/105)})`;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke()}}});requestAnimationFrame(L)}L();
+addEventListener("resize",()=>{size();if(H.length)go(ci)});size();
+
+// cursor spotlight on glass cards, hero parallax, scroll reveal
+document.addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest(".glass");if(t){const r=t.getBoundingClientRect();t.style.setProperty("--mx",e.clientX-r.left+"px");t.style.setProperty("--my",e.clientY-r.top+"px")}
+ const hr=e.target.closest&&e.target.closest(".hero");if(hr){const r=hr.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;$("#stack").style.translate=`${dx*26}px ${dy*16}px`;$("#hbg").style.translate=`${-dx*18}px ${-dy*12}px`}});
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.06});
+const rv=n=>n.querySelectorAll&&n.querySelectorAll(".glass,.pc,.ti").forEach(el=>{if(!el.dataset.rv){el.dataset.rv=1;el.classList.add("rv");io.observe(el)}});
+new MutationObserver(m=>m.forEach(r=>r.addedNodes.forEach(rv))).observe($(".wrap"),{childList:true,subtree:true});rv(document);
+
+/* ---------- 7. router (works in any viewer: no reliance on #links) ---------- */
+let H=[],ci=0,tm,key="w",sd=0,inited={};
+const R={home:homeV,browse:browseV,seasons:seasV,sched:schedV,people:peopleV,user:userV,list:listV,me:me$,admin:adminV};
+function route(k,a){const m=location.hash.match(/#\/(\w+)(?:\/([\w-]+))?/);
+ k=k||(m&&m[1])||new URLSearchParams(location.search).get("v")||"home";a=a||(m&&m[2]);if(!R[k])k="home";
+ const on=k=="user"?"people":k=="admin"?"me":k;
+ $$(".v").forEach(v=>v.classList.toggle("on",v.id=="v-"+k));$$("[data-go]").forEach(x=>x.classList.toggle("on",x.dataset.go==on&&!x.classList.contains("btn")&&!x.classList.contains("back")&&!x.classList.contains("lnk")&&!x.classList.contains("pp")&&!x.hasAttribute("data-arg")));
+ scrollTo({top:0,behavior:"smooth"});R[k](a)}
+function nav(k,a){try{history.replaceState(null,"","#/"+k+(a?"/"+a:""))}catch(e){}route(k,a)}
+addEventListener("hashchange",()=>route());
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]");if(g){e.preventDefault();closeM();nav(g.dataset.go,g.dataset.arg);return}
+ const b=e.target.closest("[data-id]");if(b&&b.dataset.id)open2(+b.dataset.id)});
+function showIntro(){pauseSiteBackground();$("#gate").classList.remove("out");document.body.classList.add("locked");scrollTo(0,0);gateVideo(currentHeroVideo);activateIntroSound()}
+$("#brandHome").onclick=showIntro;
+const scrollBrand=$("#scrollBrand"),toggleScrollBrand=()=>scrollBrand.classList.toggle("show",scrollY>140&&!document.body.classList.contains("locked"));
+addEventListener("scroll",toggleScrollBrand,{passive:true});scrollBrand.onclick=showIntro;
+let audioUnlocked=false,gateMediaKey="";
+function activateIntroSound(){if(!document.body.classList.contains("locked")||audioUnlocked)return;const frame=$("#gyt"),video=$("#gv");audioUnlocked=true;
+ if(frame){playYoutubeSound();return}
+ if(video){video.defaultMuted=false;video.muted=false;video.volume=1;const attempt=video.play();if(attempt?.catch)attempt.catch(()=>{video.defaultMuted=true;video.muted=true;video.play().catch(()=>{});audioUnlocked=false})}}
+$("#gate").addEventListener("pointerdown",e=>{if(!e.target.closest("#start"))activateIntroSound()},{passive:true});
+$("#gate").addEventListener("touchstart",e=>{if(!window.PointerEvent&&!e.target.closest("#start"))activateIntroSound()},{passive:true});
+function stopGateVideo(){const video=$("#gv");if(video){video.pause();video.defaultMuted=true;video.muted=true}const frame=$("#gyt");if(frame)frame.remove();audioUnlocked=false}
+$("#start").onclick=()=>{stopGateVideo();$("#gate").classList.add("out");document.body.classList.remove("locked");siteBackgroundVideo(currentHeroVideo);route()};
+const setLay=()=>$$(".lay button").forEach(b=>b.classList.toggle("on",b.dataset.l==(S.lay=="s"?"s":"g")));
+$$(".lay").forEach(el=>el.onclick=e=>{const b=e.target.closest("button");if(b){S.lay=b.dataset.l;save();setLay();bview();sview();uview()}});
+
+/* ---------- 8. pages ---------- */
+/* home */
+async function homeV(){if(inited.home)return;inited.home=1;
+ H=SAMPLE.slice(0,6);
+ $("#stack").innerHTML=H.map(m=>`<div class="hc" style="background:${bg(m)}"></div>`).join("");$("#dots").innerHTML=H.map((_,i)=>`<i onclick="go(${i})"></i>`).join("");go(0);
+ H=(await media({o:["TRENDING_DESC"]},MQ,8)).slice(0,6);
+ $("#stack").innerHTML=H.map(m=>`<div class="hc" style="background:${bg(m)}"></div>`).join("");$("#dots").innerHTML=H.map((_,i)=>`<i onclick="go(${i})"></i>`).join("");go(0);
+ const nw=(await api("/api/admin/content?type=news"))||[];const t=nw.map(n=>`<b>◢</b>${E(n.headline).toUpperCase()}`).join("")+H.concat(H).map(m=>`<b>◢</b>${E(m.t).toUpperCase()}`).join("");$("#tk").innerHTML=t+t;
+ rank();today();community()}
+function go(n){const N=H.length;if(!N)return;ci=(n+N)%N;const m=H[ci],sp=innerWidth<560?84:178;
+ [...$("#stack").children].forEach((c,i)=>{let o=(i-ci+N)%N;if(o>N/2)o-=N;const a=Math.abs(o);c.style.transform=`translateX(${o*sp}px) scale(${o?.84:1}) rotate(${o*6}deg)`;c.style.zIndex=9-a;c.style.opacity=a>1?0:o?.5:1});
+ $("#hn").textContent=m.t;$("#hf").textContent=m.fmt||"TV";$("#he").textContent=m.ep?"EP "+m.ep:stl(m.st);$("#fi").textContent=String(ci+1).padStart(2,"0");$("#ft").textContent=String(N).padStart(2,"0")+" TOTAL";
+ $("#hbg").style.background=m.ban||m.img?`url(${m.ban||m.img}) center/cover`:gr(m.id);$$("#dots i").forEach((d,i)=>d.classList.toggle("on",i==ci));
+ clearInterval(tm);tm=setInterval(()=>{if(!document.hidden)go(ci+1)},6000)}
+$("#hprev").onclick=e=>{e.stopPropagation();go(ci-1)};$("#hnext").onclick=e=>{e.stopPropagation();go(ci+1)};
+const heroCarousel=$("#v-home .hero");let swipe=null;heroCarousel.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;swipe={x:e.clientX,y:e.clientY,id:e.pointerId};heroCarousel.setPointerCapture(e.pointerId)});
+heroCarousel.addEventListener("pointerup",e=>{if(!swipe)return;const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.2)go(ci+(dx<0?1:-1))});heroCarousel.addEventListener("pointercancel",()=>swipe=null);let dragScroll=null,suppressDragClick=null;document.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.button!==0)return;const el=e.target.closest(".chips,.rail,.days");if(!el)return;dragScroll={el,x:e.clientX,left:el.scrollLeft,moved:false};el.classList.add("dragging")});document.addEventListener("pointermove",e=>{if(!dragScroll)return;const dx=e.clientX-dragScroll.x;if(Math.abs(dx)>4)dragScroll.moved=true;if(dragScroll.moved){dragScroll.el.scrollLeft=dragScroll.left-dx;e.preventDefault()}},{passive:false});const stopDrag=()=>{if(!dragScroll)return;const el=dragScroll.el;el.classList.remove("dragging");if(dragScroll.moved){suppressDragClick=el;setTimeout(()=>{if(suppressDragClick===el)suppressDragClick=null},250)}dragScroll=null};document.addEventListener("pointerup",stopDrag);document.addEventListener("pointercancel",stopDrag);document.addEventListener("click",e=>{if(suppressDragClick&&suppressDragClick.contains(e.target)){e.preventDefault();e.stopPropagation();suppressDragClick=null}},true);document.addEventListener("visibilitychange",()=>{if(!document.hidden)requestAnimationFrame(L)});
+heroCarousel.addEventListener("keydown",e=>{if(e.key=="ArrowLeft"){e.preventDefault();go(ci-1)}else if(e.key=="ArrowRight"){e.preventDefault();go(ci+1)}});
+$("#rate").onclick=()=>H[ci]&&openM(H[ci].id,1);$("#insp").onclick=()=>H[ci]&&openM(H[ci].id);
+async function rank(){const l=await media(key=="w"?{o:["TRENDING_DESC"]}:{o:["POPULARITY_DESC"],st:"RELEASING"},MQ,10);$("#rank").innerHTML=l.slice(0,10).map((m,i)=>`<div class="rk"><i>${String(i+1).padStart(2,"0")}</i>${pc(m)}</div>`).join("")}
+$("#seg").onclick=e=>{if(!e.target.dataset.k)return;key=e.target.dataset.k;$$("#seg button").forEach(b=>b.classList.toggle("on",b==e.target));rank()};
+async function sched(day){const a=new Date();a.setHours(0,0,0,0);a.setDate(a.getDate()+day);const s=a/1e3;
+ try{const d=await gql(SQ,{a:s-1,b:s+86400});return d.Page.airingSchedules.filter(x=>x.media&&!x.media.isAdult).map(x=>({at:x.airingAt,ep:x.episode,m:norm(x.media)}))}
+ catch(e){goOffline();return SAMPLE.map((m,i)=>({at:s+3600*(7+i*2),ep:i+1,m}))}}
+async function today(){const l=await sched(0),seen=new Set();$("#today").innerHTML=l.filter(x=>!seen.has(x.m.id)&&seen.add(x.m.id)).sort((a,b)=>(b.m.sc||0)-(a.m.sc||0)).slice(0,6).map(x=>pc(x.m," · EP "+x.ep)).join("")||`<p class="lead">${TE("home.none")}</p>`}
+// community: each comment sits on the commenter's banner and shows the anime poster
+async function community(){let l=(await api("/api/comments?recent=1"))||[];
+ const need=[...new Set(l.filter(c=>!c.posterUrl&&/^al-\d+$/.test(c.mediaId||"")).map(c=>+c.mediaId.slice(3)))];
+ if(need.length){try{const d=await gql(IDQ,{ids:need}),by=Object.fromEntries(d.Page.media.map(m=>[m.id,m.coverImage?.extraLarge]));l=l.map(c=>c.posterUrl?c:{...c,posterUrl:by[+String(c.mediaId).slice(3)]||null})}catch(e){}}
+ $("#comm").innerHTML=(l.length?l:[{username:"COSMOS",body:T("comm.empty")}]).map(c=>{const id=+String(c.mediaId||"").replace("al-","")||0;
+  return`<button class="glass br cm" ${id?`data-id="${id}"`:""} ${c.bannerUrl?`style="--bn:url('${E(c.bannerUrl)}')"`:""}><div class="cav" ${c.avatarUrl?`style="background-image:url('${E(c.avatarUrl)}')"`:""}>${c.avatarUrl?"":E((c.username||"?")[0]).toUpperCase()}</div><div><b ${c.pid?`data-go="user" data-arg="${E(c.pid)}"`:""}>${E(c.username)}</b> <small>${c.createdAt?ago(c.createdAt):""}</small><p>${E(c.body)}</p>${c.title?`<small>on ${E(c.title)}</small>`:""}</div>${c.posterUrl?`<div class="th" style="background-image:url('${E(c.posterUrl)}')"></div>`:""}</button>`}).join("")}
+
+/* browse (multi-genre) */
+const GN=["Action","Adventure","Comedy","Drama","Fantasy","Horror","Mahou Shoujo","Mecha","Music","Mystery","Psychological","Romance","Sci-Fi","Slice of Life","Sports","Supernatural","Thriller"],gens=new Set(),doubleGenres=new Set();
+function gchips(){$("#gn").innerHTML=`<button data-g="" class="${gens.size||doubleGenres.size?"":"on"}">ALL</button>`+GN.map(g=>`<button data-g="${g}" class="${gens.has(g)?"on ":""}${doubleGenres.has(g)?"genre-double":""}">${g.toUpperCase()}</button>`).join("")}
+let genreClickTimer;
+$("#gn").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;const g=b.dataset.g;clearTimeout(genreClickTimer);genreClickTimer=setTimeout(()=>{if(!g){gens.clear();doubleGenres.clear()}else if(doubleGenres.has(g)){doubleGenres.delete(g);gens.delete(g)}else if(gens.has(g))gens.delete(g);else gens.add(g);gchips();browseV(1)},260)};
+$("#gn").ondblclick=e=>{const b=e.target.closest("[data-g]");if(!b||!b.dataset.g)return;clearTimeout(genreClickTimer);const g=b.dataset.g;gens.delete(g);if(doubleGenres.has(g))doubleGenres.delete(g);else doubleGenres.add(g);gchips();browseV(1)};
+$("#q").oninput=debounce(()=>browseV(1));$("#so").onchange=()=>browseV(1);$("#browse-kind").onchange=()=>browseV(1);
+let BL=[],BP=1,BH=false;const bview=()=>{drawL($("#bg"),BL);$("#bmore").style.display=BH?"block":"none"};
+async function browseV(f){if(inited.b&&!f)return bview();inited.b=1;const q=$("#q").value.trim(),g=[...gens],kind=$("#browse-kind").value;BP=1;BH=false;
+ BL=await media({s:q||null,gs:g.length?g:null,o:[q?"SEARCH_MATCH":$("#so").value],type:kind==="ANIME"?"ANIME":"MANGA"},MQ,40,BP);BH=!!BL.hasNextPage;
+ BL=BL.filter(m=>(kind!=="MANHWA"||m.country==="KR")&&(!g.length||g.some(x=>(m.g||[]).includes(x)))&&![...doubleGenres].some(x=>(m.g||[]).includes(x)));
+ bview()}
+$("#bmore").onclick=async()=>{if(!BH)return;const q=$("#q").value.trim(),g=[...gens],kind=$("#browse-kind").value,old=BL.slice();BP++;const page=await media({s:q||null,gs:g.length?g:null,o:[q?"SEARCH_MATCH":$("#so").value],type:kind==="ANIME"?"ANIME":"MANGA"},MQ,40,BP);BH=!!page.hasNextPage;BL=old.concat(page.filter(m=>(kind!=="MANHWA"||m.country==="KR")&&(!g.length||g.some(x=>(m.g||[]).includes(x)))&&![...doubleGenres].some(x=>(m.g||[]).includes(x))));bview()};
+
+/* season calendar */
+const SEAS=["WINTER","SPRING","SUMMER","FALL"];
+let SEA=SEAS[Math.floor(new Date().getMonth()/3)],SY=new Date().getFullYear(),SST="",SL=[],SP=1,SH=false;
+function seasInit(){const y=new Date().getFullYear()+1;$("#sy").innerHTML=Array.from({length:y-1989},(_,i)=>`<option>${y-i}</option>`).join("");$("#sy").value=SY;paintSeas()}
+const paintSeas=()=>{$$("#ss button").forEach(b=>b.classList.toggle("on",b.dataset.s==SEA));$$("#sst button").forEach(b=>b.classList.toggle("on",b.dataset.st==SST))};
+$("#ss").onclick=e=>{if(e.target.dataset.s){SEA=e.target.dataset.s;paintSeas();seasV(1)}};
+$("#sst").onclick=e=>{if(e.target.dataset.st!==undefined){SST=e.target.dataset.st;paintSeas();seasV(1)}};
+$("#sy").onchange=e=>{SY=+e.target.value;seasV(1)};$("#sq").oninput=debounce(()=>seasV(1));
+const sview=()=>{drawL($("#sg"),SL);const count=k=>SL.filter(m=>m.st===k).length;$("#sinfo").textContent=`${SEA} ${SY} · ${SL.length} TITLES · ${count("NOT_YET_RELEASED")} UPCOMING · ${count("RELEASING")} AIRING · ${count("FINISHED")} RELEASED`};
+async function seasV(f){if(inited.s&&!f)return sview();inited.s=1;const q=$("#sq").value.trim();SP=1;SH=false;SL=await media({s:q||null,se:SEA,y:SY,...(SST?{st:SST}:{})},SST?SEQ:SEQ_ALL,50,SP);SH=!!SL.hasNextPage;sview();$("#smore").style.display=SH?"block":"none"}
+$("#smore").onclick=async()=>{if(!SH)return;SP++;const page=await media({s:$("#sq").value.trim()||null,se:SEA,y:SY,...(SST?{st:SST}:{})},SST?SEQ:SEQ_ALL,50,SP);SH=!!page.hasNextPage;SL=SL.concat(page);sview();$("#smore").style.display=SH?"block":"none"}
+
+/* schedule */
+async function schedV(){const dn=["SUN","MON","TUE","WED","THU","FRI","SAT"];
+ $("#days").innerHTML=[0,1,2,3,4,5,6].map(i=>{const d=new Date();d.setDate(d.getDate()+i);return`<button class="${i==sd?"on":""}" data-d="${i}">${i?dn[d.getDay()]:"TODAY"}<b>${d.getDate()}</b></button>`}).join("");
+ $("#days").onclick=e=>{const b=e.target.closest("button");if(b){sd=+b.dataset.d;schedV()}};
+ const l=await sched(sd),by={},wd=(new Date(Date.now()+sd*864e5).getDay()+6)%7;
+ const ph=(((await api("/api/admin/content?type=schedule"))||[]).filter(i=>i.dayOfWeek===wd)).map(i=>`<div class="ti"><time>${E(i.airTime)} · ${TE("sched.pick")}</time><div class="glass br sr"><div><span class="tag">FEATURED</span><span class="tag g">EP ${E(i.episode)}</span><b>${E(i.title)}</b></div></div></div>`).join("");
+ l.forEach(x=>{const t=new Date(x.at*1e3).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false});(by[t]=by[t]||[]).push(x)});
+ $("#tl").innerHTML=ph+(Object.keys(by).sort().map(t=>`<div class="ti"><time>${t} · ${by[t].length} AIRING</time>${by[t].map(x=>`<button class="glass br sr" data-id="${x.m.id}" style="margin-bottom:6px"><div class="im" style="background:${bg(x.m)}"></div><div><span class="tag">${stl(x.m.st)||"UPCOMING"}</span><span class="tag g">EP ${x.ep}</span><b>${E(x.m.t)}</b><small>${x.m.fmt||""}</small></div></button>`).join("")}</div>`).join("")||(ph?"":`<div class="empty"><b>—</b>${TE("sched.none")}</div>`))}
+
+/* people + another member's profile */
+const avatar=(u,cls="cav")=>`<div class="${cls}" ${u.avatarUrl?`style="background-image:url('${E(u.avatarUrl)}')"`:""}>${u.avatarUrl?"":E((u.username||"?")[0]).toUpperCase()}</div>`;
+async function peopleV(){const q=$("#pq").value.trim(),l=(await api("/api/users"+(q?"?q="+encodeURIComponent(q):"")))||[];
+ $("#pl").innerHTML=l.map(u=>`<button class="glass br pp" data-go="user" data-arg="${E(u.pid)}" ${u.bannerUrl?`style="--bn:url('${E(u.bannerUrl)}')"`:""}>${avatar(u)}<b>${E(u.username)}</b><small>${u.titles==null?"private library":u.titles+" titles"}</small></button>`).join("")||`<div class="empty" style="grid-column:1/-1"><b>0</b>${TE("people.empty")}</div>`}
+$("#pq").oninput=debounce(peopleV);
+let UP=null,ut="all",UI=[];
+async function userV(pid){if(!pid)return nav("people");const u=await api("/api/user?pid="+encodeURIComponent(pid));UP=u;ut="all";
+ if(!u){$("#un2").innerHTML=TE("user.nf");$("#ug").innerHTML="";$("#ut").innerHTML="";$("#uav").textContent="?";return}
+ UI=(u.library||[]).map(e=>({m:{id:e.anilistId||0,t:e.title,img:e.posterUrl,ep:e.totalUnits,sc:null,fmt:"TV",st:"",g:[]},st:RM[e.status]||"plan",score:e.personalScore||0,prog:e.progress||0}));
+ UI.forEach(x=>{if(x.m.id&&!D[x.m.id])D[x.m.id]=x.m});
+ const {xp,lv,B}=stats(UI);$("#un2").textContent=u.username;$("#uav").textContent=u.avatarUrl?"":(u.username||"?")[0].toUpperCase();$("#uav").style.backgroundImage=css(u.avatarUrl);
+ u.bannerUrl?$("#uc").style.setProperty("--bn",css(u.bannerUrl)):$("#uc").style.removeProperty("--bn");
+ $("#ulv").textContent=lv;$("#uxp").textContent=xp;$("#utc").textContent=u.pub?UI.length:"—";$("#uec").textContent=u.pub?UI.reduce((n,x)=>n+(+x.prog||0),0):"—";$("#uxb").style.width=xp%100+"%";$("#ubd").innerHTML=B.map(b=>`<span class="tag ${b[1]?"on":""}">${b[0]}</span>`).join("");uview()}
+$("#ut").onclick=e=>{if(e.target.dataset.tab){ut=e.target.dataset.tab;uview()}};
+function uview(){if(!UP)return;
+ if(!UP.pub){$("#ut").innerHTML="";$("#ug").className="pgrid";$("#ug").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>🔒</b>${TE("lib.private")}</div>`;return}
+ $("#ut").innerHTML=tabs(UI,ut);drawL($("#ug"),UI.filter(x=>ut=="all"||x.st==ut).map(x=>({...x.m,_s:x.score})),m=>m._s?` · ★${m._s}`:"");
+ if(!UI.length)$("#ug").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>—</b>${TE("lib.empty")}</div>`}
+
+/* my list */
+let lt="all";
+function listV(){const L=Object.entries(S.list);$("#lc").innerHTML=`${L.length} title${L.length==1?"":"s"} · ${TE("list.sync")}`;
+ $("#lt").innerHTML=tabs(L.map(x=>x[1]),lt);
+ const f=L.filter(x=>lt=="all"||x[1].st==lt);f.forEach(x=>D[x[0]]=D[x[0]]||x[1].m);
+ drawL($("#lg"),f.map(([id,x])=>({...x.m,_s:x.score})),m=>m._s?` · ★${m._s}`:"");
+ if(!f.length)$("#lg").innerHTML=`<div class="empty" style="grid-column:1/-1"><b>${TE("list.emptyh")}</b>${TE("list.empty")}</div>`}
+$("#lt").onclick=e=>{if(e.target.dataset.tab){lt=e.target.dataset.tab;listV()}};
+$("#lib-export").onclick=()=>{const data={format:"cosmos-library",version:1,exportedAt:new Date().toISOString(),items:Object.values(S.list)};const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="cosmos-library.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$("#lib-import-btn").onclick=()=>$("#lib-import").click();
+$("#lib-import").onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const raw=JSON.parse(await file.text()),items=Array.isArray(raw)?raw:raw.items;if(!Array.isArray(items))throw Error("This file does not contain a COSMOS library.");let added=0;for(const item of items){const m=item?.m||item?.media||item;if(!m?.t&&!m?.title)continue;const id=String(m.id||item.anilistId||`import-${crypto.randomUUID()}`);const title=m.t||m.title;const entry={m:{...m,id:Number.isFinite(+m.id)?+m.id:0,t:title,img:m.img||m.posterUrl||null,ep:m.ep||m.totalUnits||null},st:["watching","plan","hold","done"].includes(item.st)?item.st:"plan",score:Number(item.score)||0,prog:Number(item.prog)||0};S.list[id]=entry;save();await sync(id);added++}listV();me$();alert(`Imported ${added} library ${added===1?"title":"titles"}.`)}catch(err){alert(err.message||"Could not import this library file.")}finally{e.target.value=""}};
+
+/* your profile */
+function me$(){const L=Object.values(S.list),{xp,lv,B}=stats(L);
+ $("#un").value=S.name||"";$("#av").textContent=S.av?"":(S.name||"?")[0].toUpperCase();$("#av").style.backgroundImage=css(S.av);
+ S.banner?$("#mec").style.setProperty("--bn",css(S.banner)):$("#mec").style.removeProperty("--bn");
+ $("#lv").textContent=lv;$("#xv").textContent=xp;$("#tc").textContent=L.length;$("#ec").textContent=L.reduce((n,x)=>n+(+x.prog||0),0);$("#xb").style.width=xp%100+"%";
+ $("#bd").innerHTML=B.map(b=>`<span class="tag ${b[1]?"on":""}">${b[0]}</span>`).join("");
+ $$("#pub button").forEach(b=>b.classList.toggle("on",(b.dataset.k=="1")==(S.pub!==false)));
+ const n=$("#mn");n.textContent=ME&&ME.isBanned?T("me.banned"):ME&&ME.isBlocked?T("me.blocked"):"";n.style.display=n.textContent?"block":"none"}
+$("#pub").onclick=e=>{if(e.target.dataset.k){S.pub=e.target.dataset.k=="1";save();me$()}};
+$("#un").onchange=async e=>{const v=e.target.value.trim();if(v.length<2)return;const r=await apx("/api/profile",{method:"POST",body:{username:v}});
+ if(r.ok){S.name=v;save();me$();$("#um").textContent="✓ username saved to your account"}else $("#um").textContent=r.data&&r.data.error?r.data.error:"could not save (backend not reachable)"};
+async function pic(f,kind,max){const status=$("#upmsg");if(!f||f.size>100*1024*1024)throw Error("Choose an image under 100 MB");const ext=String(f.name||"").match(/\.(png|jpe?g|webp|gif)$/i)?.[1]?.toLowerCase(),byExt=ext==="jpg"||ext==="jpeg"?"image/jpeg":ext?`image/${ext}`:"",type=/^image\/(png|jpeg|webp|gif)$/.test(f.type)?f.type:(!f.type||f.type==="application/octet-stream"?byExt:"");if(!type)throw Error("Choose a PNG, JPG, WebP, or GIF image.");if(f.type!==type)f=new File([f],f.name||`${kind}.${type.split("/")[1]}`,{type,lastModified:f.lastModified});let blob=f;if(type!=="image/gif"&&f.size>1024*1024){status.textContent="Optimizing image for faster upload…";try{const im=await createImageBitmap(f),scale=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*scale)),h=Math.max(1,Math.round(im.height*scale)),c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");if(!ctx)throw Error("Image optimization is unavailable");ctx.drawImage(im,0,0,w,h);const optimized=await new Promise((resolve,reject)=>c.toBlob(x=>x?resolve(x):reject(Error("Image optimization failed")),"image/webp",.82));im.close?.();blob=new File([optimized],`${kind}.webp`,{type:"image/webp"})}catch{blob=f}}status.textContent="Uploading image… 0%";const result=await window.cosmosBlobUpload(blob,kind,ME&&ME.id,p=>status.textContent=`Uploading image… ${p}%`,ME&&ME.publicId);status.textContent="Saving profile…";const field=kind==="banner"?"bannerUrl":"avatarUrl",saved=await apx("/api/profile",{method:"POST",body:{[field]:result.url}});if(!saved.ok)throw Error(saved.data?.error||"Upload finished, but the profile could not be saved.");status.textContent="Upload complete";return result.url}
+$("#bnb").onclick=()=>$("#bnf").click();$("#av").onclick=()=>$("#avf").click();
+$("#bnf").onchange=async e=>{try{if(e.target.files[0]){await profileReady;S.banner=await pic(e.target.files[0],"banner",1400);save();me$()}}catch(x){$("#upmsg").textContent=x.message||"Banner upload failed"}finally{e.target.value=""}};
+$("#avf").onchange=async e=>{try{if(e.target.files[0]){await profileReady;S.av=await pic(e.target.files[0],"avatar",256);save();me$()}}catch(x){$("#upmsg").textContent=x.message||"Avatar upload failed"}finally{e.target.value=""}};
+
+/* ---------- 9. admin panel (password protected) ---------- */
+let ATAB="texts",AF="",AU={};
+async function adminV(){const s=await api("/api/admin/session");s&&s.isAdmin?panel():lock()}
+function lock(msg){$("#ab").innerHTML=`<form class="glass br lock" id="admin-login" autocomplete="on"><h3>RESTRICTED</h3><p>Click or tap the field, type your password, then press Enter or Unlock.</p><div class="pwrow"><input type="password" id="ap" name="password" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="current-password" enterkeyhint="go" aria-label="Admin password" placeholder="ENTER PASSWORD" required><button class="pwshow" id="aps" type="button" aria-label="Show password">SHOW</button></div><div class="err" id="ae" role="alert">${E(msg||"")}</div><button class="btn p" id="al" type="submit">UNLOCK</button></form>`;
+ const form=$("#admin-login"),input=$("#ap"),button=$("#al");form.onsubmit=async e=>{e.preventDefault();if(!input.value)return;button.disabled=true;button.textContent="CHECKING…";const r=await apx("/api/admin/login",{method:"POST",body:{password:input.value}});if(r.ok)panel();else lock(r.status==401?"Incorrect password.":r.status==500?"ADMIN_PASSWORD is not set on the server.":"Could not reach the server.")};$("#aps").onclick=()=>{const visible=input.type=="password";input.type=visible?"text":"password";$("#aps").textContent=visible?"HIDE":"SHOW";$("#aps").setAttribute("aria-label",visible?"Hide password":"Show password");input.focus({preventScroll:true})};}
+function panel(){$("#ab").innerHTML=`<div class="seg" id="atabs">${["texts","users","activity","video","font"].map(t=>`<button data-a="${t}" class="${t==ATAB?"on":""}">${t.toUpperCase()}</button>`).join("")}<a class="btn" href="/admin.html" target="_blank" style="margin:0 0 0 6px">NEWS &amp; POSTERS ↗</a><button id="alo">LOG OUT</button></div><div id="ap2"></div>`;
+ $("#atabs").onclick=e=>{if(e.target.dataset.a){ATAB=e.target.dataset.a;panel()}};
+ $("#alo").onclick=async()=>{await api("/api/admin/logout",{method:"POST"});lock()};
+ ({texts:aTexts,users:aUsers,activity:aAct,video:aVid,font:aFont})[ATAB]()}
+/* texts: every heading, sub-heading, label and support line */
+const GROUPS={intro:"FRONT PAGE",nav:"MENU",home:"HOME",hero:"HOME · FEATURED",ov:"HOME · OVERVIEW",browse:"BROWSE",lay:"POSTER / STRIPE SWITCH",seas:"SEASON CALENDAR",sched:"SCHEDULE",people:"PEOPLE",user:"MEMBER PROFILE",list:"MY LIST",me:"YOUR PROFILE",modal:"TITLE POP-UP",comm:"MESSAGES",res:"MESSAGES",lib:"MESSAGES"};
+function registry(){const m={};$$("[data-t]").forEach(el=>{m[el.dataset.t]=m[el.dataset.t]??el.dataset.d});$$("[data-tp]").forEach(el=>{m[el.dataset.tp]=m[el.dataset.tp]??el.dataset.d});Object.entries(JT).forEach(([k,v])=>m[k]=m[k]??v);return m}
+function aTexts(){const reg=registry(),by={};Object.keys(reg).forEach(k=>{const g=GROUPS[k.split(".")[0]]||"OTHER";(by[g]=by[g]||[]).push(k)});
+ $("#ap2").innerHTML=`<div class="glass"><p>Edit text normally, or paste formatted text to keep its font, weight, color, and size. Press <b>SAVE ALL</b> to publish. Scripts and unsafe pasted styles are removed.</p><div class="sb" style="margin:10px 0 0"><input id="tf" placeholder="FILTER LINES…"><button class="btn p" id="tsv">SAVE ALL</button><button class="btn" id="trs">↺ RESET ALL</button></div><div id="tm" class="okk"></div></div>`+
+ Object.entries(by).map(([g,ks])=>`<div class="tg">${E(g)}</div>`+ks.map(k=>`<div class="tr" data-k="${E(k)}"><label><span>${E(k)}</span><span>original: ${E(reg[k]).slice(0,48)}</span></label><div contenteditable="true" role="textbox" aria-multiline="true" data-key="${E(k)}" data-def="${E(reg[k])}" class="${TX[k]!==undefined&&TX[k]!==reg[k]?"ed":""}">${cleanRich(TX[k]??reg[k])}</div></div>`).join("")).join("");
+ $("#ap2").oninput=e=>{const i=e.target;if(i.dataset.key)i.classList.toggle("ed",cleanRich(i.innerHTML)!==i.dataset.def);if(i.id=="tf"){const q=i.value.toLowerCase();$$(".tr").forEach(r=>r.style.display=!q||r.textContent.toLowerCase().includes(q)||r.querySelector("[data-key]").textContent.toLowerCase().includes(q)?"":"none")}};
+ const post=async o=>{const r=await apx("/api/admin/texts",{method:"POST",body:{texts:o}});if(r.ok){TX=r.data;applyTx();$("#tm").textContent="✓ Saved — live on the site now.";return true}$("#tm").className="err";$("#tm").textContent=r.status==401?"Session expired — log in again.":"Could not save.";return false};
+ $("#tsv").onclick=()=>{const o={};$$("#ap2 [data-key]").forEach(i=>{const value=cleanRich(i.innerHTML);if(value!==i.dataset.def)o[i.dataset.key]=value});post(o)};
+ $("#trs").onclick=async()=>{if(await post({}))aTexts()}}
+/* users: block / unblock / ban / unban / delete */
+async function aUsers(){const l=(await api("/api/admin/users"))||[];AU=Object.fromEntries(l.map(u=>[u.id,u]));
+ $("#ap2").innerHTML=l.map(u=>`<div class="glass ur" data-uid="${E(u.id)}">${avatar(u)}<div class="who"><b>${E(u.username)}</b> ${u.isBanned?'<span class="tag">BANNED</span>':""}${u.isBlocked?'<span class="tag">BLOCKED</span>':""}<small>${u.libraryCount} titles · joined ${new Date(u.createdAt).toLocaleDateString()} · ${u.publicLibrary?"public":"private"} library</small></div>
+  <div class="acts"><button class="btn" data-act="view">VIEW</button><button class="btn" data-act="log">ACTIVITY</button><button class="btn w" data-act="block">${u.isBlocked?"UNBLOCK":"BLOCK"}</button><button class="btn w" data-act="ban">${u.isBanned?"UNBAN":"BAN"}</button><button class="btn d" data-act="del">DELETE</button></div></div>`).join("")||`<div class="empty"><b>0</b>No members yet.</div>`;
+ $("#ap2").onclick=async e=>{const b=e.target.closest("[data-act]");if(!b)return;const id=b.closest("[data-uid]").dataset.uid,u=AU[id],a=b.dataset.act;
+  if(a=="view")return nav("user",u.pid);if(a=="log"){AF=id;ATAB="activity";return panel()}
+  if(a=="del"){if(!b.dataset.armed){b.dataset.armed=1;b.textContent="CONFIRM DELETE?";setTimeout(()=>{b.dataset.armed="";b.textContent="DELETE"},4000);return}await api("/api/admin/users?userId="+encodeURIComponent(id),{method:"DELETE"})}
+  else await api("/api/admin/users",{method:"PATCH",body:a=="ban"?{userId:id,isBanned:!u.isBanned}:{userId:id,isBlocked:!u.isBlocked}});
+  aUsers()}}
+/* activity: what members have been doing */
+async function aAct(){const us=(await api("/api/admin/users"))||[],l=(await api("/api/admin/activity?limit=150"+(AF?"&userId="+encodeURIComponent(AF):"")))||[];
+ $("#ap2").innerHTML=`<div class="sb"><select id="af"><option value="">All members</option>${us.map(u=>`<option value="${E(u.id)}" ${u.id==AF?"selected":""}>${E(u.username)}</option>`).join("")}</select><button class="btn" id="arf">↻ REFRESH</button></div>`+
+ (l.map(e=>`<div class="glass ev"><time>${ago(e.t)}</time><div><span class="tag${/BAN|BLOCK|DELETE|FAILED/.test(e.type)?"":" g"}">${E(e.type.replace(/_/g," "))}</span><b>${E(e.name)}</b> <span class="dt">${E(e.detail)}</span></div></div>`).join("")||`<div class="empty"><b>—</b>No activity yet.</div>`);
+ $("#af").onchange=e=>{AF=e.target.value;aAct()};$("#arf").onclick=aAct}
+/* video: the loop behind the big COSMOS logo on the first screen */
+let currentHeroVideo=null;
+function youtubeId(value){try{const x=new URL(value);if(x.protocol!=="https:")return null;let id="";if(x.hostname==="youtu.be")id=x.pathname.split("/").filter(Boolean)[0]||"";else if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(x.hostname)){if(x.pathname==="/watch")id=x.searchParams.get("v")||"";else if(/^\/(embed|shorts|live)\//.test(x.pathname))id=x.pathname.split("/")[2]||""}return /^[A-Za-z0-9_-]{11}$/.test(id)?id:null}catch{return null}}
+function pauseSiteBackground(){const v=$("#siteBgVideo");if(v)v.pause();const f=$("#siteBgFrame");if(f)f.remove()}
+function siteBackgroundVideo(u){if(document.body.classList.contains("locked"))return;const v=$("#siteBgVideo"),id=u&&youtubeId(u);let frame=$("#siteBgFrame");if(id){v.pause();v.removeAttribute("src");if(frame?.dataset.url===u)return;if(!frame){frame=document.createElement("iframe");frame.id="siteBgFrame";frame.title="COSMOS site background video";frame.allow="autoplay; encrypted-media";frame.referrerPolicy="strict-origin-when-cross-origin";$("#site-bg").append(frame)}frame.dataset.url=u;frame.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&playsinline=1&rel=0&modestbranding=1";return}if(frame)frame.remove();if(!u){v.pause();v.removeAttribute("src");delete v.dataset.url;return}if(v.dataset.url!==u){v.dataset.url=u;v.src=u;v.load()}v.muted=true;v.loop=true;v.playsInline=true;v.play().catch(()=>{})}
+function gateVideo(u){currentHeroVideo=u||null;if(!document.body.classList.contains("locked"))siteBackgroundVideo(currentHeroVideo);const v=$("#gv");let frame=$("#gyt");const id=u&&youtubeId(u),key=id?"youtube:"+id:"file:"+(u||"default");if(audioUnlocked&&gateMediaKey&&key!==gateMediaKey)return;
+ if(id){v.pause();v.style.display="none";if(frame&&frame.dataset.mediaKey===key)return;if(!frame){frame=document.createElement("iframe");frame.id="gyt";frame.title="COSMOS background video";frame.allow="autoplay; encrypted-media; picture-in-picture";frame.referrerPolicy="strict-origin-when-cross-origin";$("#gate").insertBefore(frame,$("#gate .logo"))}frame.dataset.mediaKey=key;gateMediaKey=key;frame.src="https://www.youtube-nocookie.com/embed/"+id+"?autoplay=1&mute=1&loop=1&playlist="+id+"&controls=0&playsinline=1&rel=0&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin="+encodeURIComponent(location.origin);return}
+ if(frame)frame.remove();v.style.display="";if(key!==gateMediaKey){if(u)v.src=u;else v.removeAttribute("src");v.load();gateMediaKey=key}v.playsInline=true;v.defaultMuted=!audioUnlocked;v.muted=!audioUnlocked;v.play().catch(()=>{v.defaultMuted=true;v.muted=true;v.play().catch(()=>{})})}
+function playYoutubeSound(){const frame=$("#gyt");if(!frame?.contentWindow)return;const target="https://www.youtube-nocookie.com",send=()=>{if(!frame.isConnected)return;for(const [func,args] of [["unMute",[]],["setVolume",[100]],["playVideo",[]]])frame.contentWindow.postMessage(JSON.stringify({event:"command",func,args}),target)};send();[200,500,1000,1800].forEach(ms=>setTimeout(send,ms))}
+function videoPreview(container,url){const id=youtubeId(url||"");if(id){container.innerHTML='<iframe class="vp" title="YouTube background video preview" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&mute=1&loop=1&playlist='+id+'&controls=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';return}container.innerHTML='<video class="vp" id="vp" src="'+E(url||"/media/hero-loop.webm")+'" muted loop autoplay playsinline controls></video>'}
+async function aVid(){const t=await api("/api/admin/theme"),cur=t&&t.heroVideoUrl;
+ $("#ap2").innerHTML=`<div class="glass"><h3>FRONT-PAGE VIDEO</h3><p>The loop behind the giant COSMOS logo on the first screen. Choose an MP4 or WebM file from this device (up to 2 GB; files upload directly to public Blob storage) or paste a link.</p>
+ <div id="vpreview"></div><p id="vc">${cur?"Currently: your custom video":"Currently: the built-in loop"}</p>
+  <input type="file" id="vf" accept="video/mp4,video/webm,.mp4,.webm" hidden><button class="btn p" id="vb">▲ CHOOSE VIDEO FROM THIS DEVICE</button>
+  ${cur&&/\/api\/blob\?pathname=/.test(cur)?'<button class="btn" id="vm">MOVE EXISTING VIDEO TO PUBLIC BLOB</button>':""}
+  <div class="sb" style="margin-top:12px"><input id="vu" placeholder="…or paste a video link (https://…)"><button class="btn" id="vs">USE LINK</button></div>
+  <button class="btn" id="vr">↺ RESTORE BUILT-IN LOOP</button><div class="err" id="ve"></div></div>`;
+ const err=m=>{$("#ve").className="err";$("#ve").textContent=m},done=u=>{videoPreview($("#vpreview"),u);gateVideo(u);$("#vc").textContent=u?"Currently: your custom video":"Currently: the built-in loop";$("#ve").className="okk";$("#ve").textContent="✓ Saved — the front page now uses this video."};
+ videoPreview($("#vpreview"),cur);
+ const set=async u=>{const r=await apx("/api/admin/theme",{method:"PATCH",body:{heroVideoUrl:u}});r.ok?done(u):err(r.status==401?"Session expired — log in again.":"Could not save.")};
+ if($("#vm"))$("#vm").onclick=async()=>{const b=$("#vm");b.disabled=true;b.textContent="MOVING VIDEO…";const r=await apx("/api/admin/migrate-hero-video",{method:"POST"});if(r.ok){done(r.data.url);if(!r.data.privateRemoved)err("Video is public and active, but the old private copy could not be deleted.")}else{err(r.data?.error||"Video migration failed.");b.disabled=false;b.textContent="MOVE EXISTING VIDEO TO PUBLIC BLOB"}};
+ $("#vb").onclick=()=>$("#vf").click();
+ $("#vf").onchange=async e=>{const f=e.target.files[0];if(!f)return;const ext=String(f.name||"").match(/\.(mp4|webm)$/i)?.[1]?.toLowerCase(),mime=ext==="mp4"?"video/mp4":ext==="webm"?"video/webm":"";if(!mime||(f.type&&f.type!==mime&&f.type!=="application/octet-stream"))return err("Please choose an MP4 or WebM video.");
+  if(f.size>2*1024**3)return err("Choose a video under 2 GB.");$("#ve").className="okk";$("#ve").textContent="Uploading… 0%";
+  try{const result=await window.cosmosBlobUpload(f,"hero-video",null,p=>$("#ve").textContent=`Uploading… ${p}%`);await set(result.url)}catch(x){err(x.message||"Upload failed")}finally{e.target.value=""}};
+ $("#vs").onclick=()=>{const u=$("#vu").value.trim();if(!/^https:\/\/\S+$/.test(u))return err("Paste a secure HTTPS video link.");try{const host=new URL(u).hostname;if(["youtube.com","www.youtube.com","m.youtube.com","youtu.be","youtube-nocookie.com","www.youtube-nocookie.com"].includes(host)&&!youtubeId(u))return err("That YouTube link is not a valid video URL.")}catch{return err("Paste a valid HTTPS video link.")}set(u)};$("#vr").onclick=()=>set(null)}
+
+async function aFont(){const t=await api("/api/admin/theme")||{};$("#ap2").innerHTML=`<div class="glass"><h3>SITE TYPOGRAPHY</h3><p>Set a font family name and paste a direct HTTPS font file URL (.woff2, .woff, .ttf or .otf) or a Google Fonts CSS URL. Leave the URL blank to use a system font.</p><label>Font family</label><input id="ffam" maxlength="80" placeholder="Example: Space Grotesk" value="${E(t.fontFamily||"")}"><label>Font file URL</label><input id="furl" placeholder="https://…/font.woff2" value="${E(t.fontUrl||"")}"><button class="btn p" id="fsave">SAVE FONT</button><div id="fmsg" class="okk"></div></div>`;$("#fsave").onclick=async()=>{const r=await apx("/api/admin/theme",{method:"PATCH",body:{fontFamily:$("#ffam").value.trim(),fontUrl:$("#furl").value.trim()}});$("#fmsg").className=r.ok?"okk":"err";$("#fmsg").textContent=r.ok?"✓ Font saved and applied.":r.data?.error||"Could not save font.";if(r.ok)applySiteFont(r.data)}}
+function applySiteFont(t){const family=(t.fontFamily||"").replace(/["\\;]/g,"");const url=String(t.fontUrl||"").replace(/["<>]/g,"");let link=document.getElementById("cosmos-font-stylesheet");if(/\.css(?:[?#]|$)/i.test(url)){if(!link){link=document.createElement("link");link.id="cosmos-font-stylesheet";link.rel="stylesheet";document.head.append(link)}link.href=url}else if(link)link.remove();let style=document.getElementById("cosmos-custom-font");if(!style){style=document.createElement("style");style.id="cosmos-custom-font";document.head.append(style)}const format=/\.woff2(?:[?#]|$)/i.test(url)?"woff2":/\.woff(?:[?#]|$)/i.test(url)?"woff":/\.ttf(?:[?#]|$)/i.test(url)?"truetype":"opentype";style.textContent=(url&&!/\.css(?:[?#]|$)/i.test(url)?`@font-face{font-family:COSMOSCustom;src:url("${url}") format("${format}")}`:"")+`body{font-family:${url&&!/\.css(?:[?#]|$)/i.test(url)?"COSMOSCustom,":""}${family?`"${family}",`:""}system-ui,sans-serif}`}
+/* ---------- 10. title pop-up ---------- */
+function openM(id,f){const m=D[id],x=S.list[id]||{},sc=x.score||0;let v=sc;
+ $("#mb").innerHTML=`<div class="mh" style="background:${m.ban?`url(${E(m.ban)}) center/cover`:bg(m)}"><button class="mx" onclick="closeM()">✕</button></div>
+ <div class="mi"><div class="im" style="background:${bg(m)}"></div><div><span class="tag">${E(stl(m.st))}</span>${(m.g||[]).slice(0,3).map(g=>`<span class="tag g">${E(g)}</span>`).join("")}<h3>${E(m.t)}</h3>
+ <div class="meta"><span>TYPE <b>${m.fmt||"TV"}</b></span><span>EPISODES <b>${m.ep||"?"}</b></span><span>SCORE <b>${sc10(m)}</b></span></div></div>
+ <div class="ds">${E(m.d)}</div><div class="mf"><div class="mt"><i style="width:${m.sc||0}%"></i></div>
+ <div class="meta">${TE("modal.rating")} <b id="yr">${sc||"—"}</b>/10</div><div class="stars" id="stars">${Array.from({length:10},(_,i)=>`<button data-v="${i+1}" class="${i<Math.round(sc)?"on":""}">${i+1}</button>`).join("")}</div>
+ <div class="rn">${TE("modal.points")} <input type="number" id="rn" min="0" max="10" step="0.1" placeholder="0.0" value="${sc||""}"> / 10</div>
+ <div class="seg" id="ms">${LT.slice(1).map(([k,n])=>`<button data-k="${k}" class="${(x.st||"plan")==k?"on":""}">${n}</button>`).join("")}</div><br>
+ <button class="btn p" id="sv">${E(S.list[id]?T("modal.update"):T("modal.add"))}</button>
+ <h2 class="sec" style="margin:20px 0 8px">${TE("modal.comments")}</h2><div id="cl"></div>
+ <div class="sb" style="margin:8px 0 0"><input id="ci" maxlength="300" placeholder="${TE("modal.cph")}"><button class="btn p" id="cpost">${TE("modal.post")}</button></div><div id="ce" class="lead" style="font-size:11px;margin:4px 0 0"></div></div></div>`;
+ let st=x.st||"plan";const bs=$$("#stars button"),pt=n=>bs.forEach((b,i)=>b.classList.toggle("on",i<n));
+ bs.forEach(b=>{b.onmouseenter=()=>pt(+b.dataset.v);b.onclick=()=>{v=+b.dataset.v;$("#yr").textContent=v;$("#rn").value=v;pt(v)}});$("#stars").onmouseleave=()=>pt(Math.round(v));
+ $("#rn").oninput=e=>{const n=parseFloat(e.target.value);v=isNaN(n)?0:Math.min(10,Math.max(0,Math.round(n*10)/10));$("#yr").textContent=v||"—";pt(Math.round(v))};
+ $("#ms").onclick=e=>{if(e.target.dataset.k){st=e.target.dataset.k;$$("#ms button").forEach(b=>b.classList.toggle("on",b==e.target))}};
+ $("#sv").onclick=()=>{setE(id,{st,score:v,prog:st=="done"?(m.ep||0):x.prog||0});$("#sv").innerHTML=TE("modal.saved");me$();listV()};
+ const cid="al-"+id,rc=l=>$("#cl").innerHTML=(l||[]).slice(-5).map(c=>`<p style="margin-bottom:6px"><b ${c.pid?`data-go="user" data-arg="${E(c.pid)}"`:""} style="color:var(--acc);cursor:pointer">${E(c.username)}</b> <span style="color:var(--mute)">${E(c.body)}</span></p>`).join("")||`<p class="lead" style="font-size:11px">${TE("modal.nocm")}</p>`;
+ api("/api/comments?mediaId="+cid).then(rc);
+ $("#cpost").onclick=async()=>{const b=$("#ci").value.trim();if(!b)return;const r=await api("/api/comments",{method:"POST",body:{mediaId:cid,body:b,title:m.t,posterUrl:m.img}});
+  if(r){$("#ci").value="";$("#ce").textContent="";api("/api/comments?mediaId="+cid).then(rc);inited.home&&community()}else $("#ce").innerHTML=TE("modal.cerr")};
+ $("#md").classList.add("on");if(f)$("#stars").scrollIntoView({block:"center"})}
+const closeM=()=>$("#md").classList.remove("on");
+$("#md").onclick=e=>{if(e.target.id=="md")closeM()};addEventListener("keydown",e=>e.key=="Escape"&&closeM());
+
+/* ---------- 11. boot ---------- */
+applyTx();theme(S.acc);mesh();me$();gchips();seasInit();setLay();pull();
+api("/api/texts").then(t=>{TX=t||{};applyTx()});
+gateVideo(null); // attempt audible autoplay immediately, before waiting for theme/config requests
+api("/api/admin/theme").then(t=>{if(t){gateVideo(t.heroVideoUrl||null);applySiteFont(t)}});
+if(location.hash||/[?&]v=/.test(location.search)){$("#gate").classList.add("out");document.body.classList.remove("locked");route()}
+</script>
+</body></html>

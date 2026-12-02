@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — COSMOS</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="login-view"></div>
+<div id="dashboard-view" style="display:none;">
+  <div id="navbar"></div>
+  <section class="page-section" style="max-width: 900px;">
+    <h1 style="margin-bottom:2px;">Admin Panel</h1>
+    <p style="color:rgba(255,255,255,0.5); margin-top:0;">Changes here apply site-wide, for every visitor.</p>
+    <div class="tab-toggle" id="admin-tabs">
+      <button data-tab="theme" class="active">Theme</button>
+      <button data-tab="users">Users</button>
+      <button data-tab="content">Site Content</button>
+      <button data-tab="media">Media Catalog</button>
+    </div>
+    <div id="tab-content"></div>
+  </section>
+</div>
+
+<script type="module" src="/js/blob-upload.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>
